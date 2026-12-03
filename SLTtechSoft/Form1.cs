@@ -694,6 +694,13 @@ namespace SLTtechSoft
         {
             if (IsTestNoPLC) return;
             if (PLCDevice == null || PLCDevice[0] == null || !PLCDevice[0].IsConnected) return;
+            // A scan changes the editor's active surface. Defer it while any process
+            // is using the TOP/BOTTOM marking or Fiducial data.
+            if (IndexProcessAutoScan == 0 &&
+                ((AutoMarkingProcessIndex != 0 && AutoMarkingProcessIndex != 55) ||
+                 (_autoCheckCodeState != 0 && _autoCheckCodeState != 60) ||
+                 (_autoFiducialState != 0 && _autoFiducialState != 30)))
+                return;
 
             bool requestTop = PLC.Read.AutoBits[PlcDic.ScanImageTop];
             bool requestBottom = PLC.Read.AutoBits[PlcDic.ScanImageBottom];
@@ -2883,8 +2890,10 @@ namespace SLTtechSoft
                 case 0:
                     if (!startRising || !PLC.Read.AutoBits[PlcDic.Require_CheckFiducial])
                         return;
-                    if (IndexProcessAutoScan != 0 || AutoMarkingProcessIndex != 0 ||
-                        _autoCheckCodeState != 0) return;
+                    if (IndexProcessAutoScan != 0 ||
+                        (AutoMarkingProcessIndex != 0 && AutoMarkingProcessIndex != 55) ||
+                        (_autoCheckCodeState != 0 && _autoCheckCodeState != 60) ||
+                        (_autoFiducialState != 0 && _autoFiducialState != 30)) return;
                     _autoFiducialSurface = AutoGetRequestedSurface();
                     if (!AutoSelectSurface(_autoFiducialSurface))
                     {
@@ -3243,15 +3252,16 @@ namespace SLTtechSoft
             switch (_autoCheckCodeState)
             {
                 case 0:
-                    if (IndexProcessAutoScan != 0 || AutoMarkingProcessIndex != 0 ||
-                        _autoFiducialState != 0) return;
+                    if (IndexProcessAutoScan != 0 ||
+                        (AutoMarkingProcessIndex != 0 && AutoMarkingProcessIndex != 55) ||
+                        (_autoFiducialState != 0 && _autoFiducialState != 30)) return;
                     _autoCodeSurface = AutoGetRequestedSurface();
                     if (!AutoSelectSurface(_autoCodeSurface))
                     {
                         AutoCheckCodeFail("Could not select the requested TOP/BOTTOM surface.");
                         return;
                     }
-                    if (!AutoTryGetMarkingCount(out _autoCodeCount) || _autoCodeCount <= 0)
+                    if (!AutoTryGetMarkingCount(out _autoCodeCount, _autoCodeSurface) || _autoCodeCount <= 0)
                     {
                         AutoCheckCodeFail("Could not read Marking positions for Check Code.");
                         return;
@@ -3276,7 +3286,7 @@ namespace SLTtechSoft
                         AutoCheckCodeFail("Could not restore the selected surface for Check Code.");
                         return;
                     }
-                    if (!AutoTryGetMarkingTeachPoint(_autoCodeIndex, out PointF teach, out string error))
+                    if (!AutoTryGetMarkingTeachPoint(_autoCodeIndex, _autoCodeSurface, out PointF teach, out string error))
                     {
                         AutoCheckCodeFail(error);
                         return;
@@ -3549,8 +3559,9 @@ namespace SLTtechSoft
             {
                 case 0:
                     if (!start) return;
-                    if (IndexProcessAutoScan != 0 || _autoFiducialState != 0 ||
-                        _autoCheckCodeState != 0) return;
+                    if (IndexProcessAutoScan != 0 ||
+                        (_autoFiducialState != 0 && _autoFiducialState != 30) ||
+                        (_autoCheckCodeState != 0 && _autoCheckCodeState != 60)) return;
                     _autoMarkingSurface = AutoGetRequestedSurface();
                     if (!AutoSelectSurface(_autoMarkingSurface))
                     {
@@ -3568,7 +3579,7 @@ namespace SLTtechSoft
                 case 5:
                     IndexPatternAuto = 0;
                     RankIndex = 0;
-                    if (!AutoTryGetMarkingCount(out _autoMarkingCount))
+                    if (!AutoTryGetMarkingCount(out _autoMarkingCount, _autoMarkingSurface))
                     {
                         AutoFailMarkingProcess("Could not read the Marking list from the active Model.");
                         return;
@@ -3607,7 +3618,7 @@ namespace SLTtechSoft
                         AutoFailMarkingProcess("Could not restore the selected surface for Marking.");
                         return;
                     }
-                    if (!AutoTryGetMarkingTeachPoint(IndexPatternAuto, out teachPosition, out coordinateError))
+                    if (!AutoTryGetMarkingTeachPoint(IndexPatternAuto, _autoMarkingSurface, out teachPosition, out coordinateError))
                     {
                         AutoFailMarkingProcess(coordinateError);
                         return;
@@ -3850,7 +3861,7 @@ namespace SLTtechSoft
             }
         }
 
-        private bool AutoTryGetMarkingCount(out int count)
+        private bool AutoTryGetMarkingCount(out int count, LaserSettingLayout.LaserSurface surface)
         {
             count = 0;
             if (formModel == null || formModel.laserSettingLayout == null) return false;
@@ -3858,8 +3869,6 @@ namespace SLTtechSoft
             {
                 Func<int> read = () =>
                 {
-                    LaserSettingLayout.LaserSurface surface =
-                        _autoCheckCodeState == 0 ? _autoCodeSurface : _autoMarkingSurface;
                     formModel.laserSettingLayout.SwitchSurface(surface);
                     formModel.laserSettingLayout.SaveCurrentSurfaceToMemory();
                     return formModel.laserSettingLayout.markings == null
@@ -3875,7 +3884,7 @@ namespace SLTtechSoft
             }
         }
 
-        private bool AutoTryGetMarkingTeachPoint(int index, out PointF position, out string error)
+        private bool AutoTryGetMarkingTeachPoint(int index, LaserSettingLayout.LaserSurface surface, out PointF position, out string error)
         {
             position = PointF.Empty;
             error = "";
@@ -3890,8 +3899,6 @@ namespace SLTtechSoft
                 PointF local = PointF.Empty;
                 Func<bool> read = () =>
                 {
-                    LaserSettingLayout.LaserSurface surface =
-                        _autoCheckCodeState != 0 ? _autoCodeSurface : _autoMarkingSurface;
                     formModel.laserSettingLayout.SwitchSurface(surface);
                     return formModel.laserSettingLayout.TryGetAutoMarkingMachinePosition(index, out local);
                 };
@@ -3926,6 +3933,8 @@ namespace SLTtechSoft
 
         private void AutoResetMarkingProcess(string reason)
         {
+            bool hadActiveState = AutoMarkingProcessIndex != 0 || IndexPatternAuto != 0 ||
+                                  _autoMarkingCount != 0 || _autoMesRequestTask != null;
             PLC.Write.AutoBits[PlcDic.WriteDataToPlcDone] = false;
             PLC.Write.AutoBits[PlcDic.MarkingStart] = false;
             PLC.Write.AutoBits[PlcDic.Restart_Marking] = false;
@@ -3935,7 +3944,8 @@ namespace SLTtechSoft
             _autoMarkingCount = 0;
             _autoMesRequestTask = null;
             AutoMarkingMesReady = false;
-            WriteLogPC(LogType.Main, "Auto Marking", reason);
+            if (hadActiveState)
+                WriteLogPC(LogType.Main, "Auto Marking", reason);
         }
 
 

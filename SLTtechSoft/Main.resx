@@ -177,6 +177,9 @@
   <data name="label4.Text" xml:space="preserve">
     <value>LOT:</value>
   </data>
+  <data name="label4.Visible" type="System.Boolean, mscorlib">
+    <value>False</value>
+  </data>
   <data name="&gt;&gt;label4.Name" xml:space="preserve">
     <value>label4</value>
   </data>
@@ -197,6 +200,9 @@
   </data>
   <data name="txtLot.TabIndex" type="System.Int32, mscorlib">
     <value>95</value>
+  </data>
+  <data name="txtLot.Visible" type="System.Boolean, mscorlib">
+    <value>False</value>
   </data>
   <data name="&gt;&gt;txtLot.Name" xml:space="preserve">
     <value>txtLot</value>
@@ -222,6 +228,9 @@
   <data name="textBox2.Text" xml:space="preserve">
     <value>0</value>
   </data>
+  <data name="textBox2.Visible" type="System.Boolean, mscorlib">
+    <value>False</value>
+  </data>
   <data name="&gt;&gt;textBox2.Name" xml:space="preserve">
     <value>textBox2</value>
   </data>
@@ -245,6 +254,9 @@
   </data>
   <data name="textBox1.Text" xml:space="preserve">
     <value>0</value>
+  </data>
+  <data name="textBox1.Visible" type="System.Boolean, mscorlib">
+    <value>False</value>
   </data>
   <data name="&gt;&gt;textBox1.Name" xml:space="preserve">
     <value>textBox1</value>
@@ -705,6 +717,9 @@
   <data name="panelQuality.TabIndex" type="System.Int32, mscorlib">
     <value>2</value>
   </data>
+  <data name="panelQuality.Visible" type="System.Boolean, mscorlib">
+    <value>False</value>
+  </data>
   <data name="&gt;&gt;panelQuality.Name" xml:space="preserve">
     <value>panelQuality</value>
   </data>
@@ -776,6 +791,9 @@
   </data>
   <data name="btnResetCounter.TabIndex" type="System.Int32, mscorlib">
     <value>94</value>
+  </data>
+  <data name="btnResetCounter.Visible" type="System.Boolean, mscorlib">
+    <value>False</value>
   </data>
   <data name="&gt;&gt;btnResetCounter.Name" xml:space="preserve">
     <value>btnResetCounter</value>

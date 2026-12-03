@@ -35,6 +35,7 @@ namespace SLTtechSoft
             IsUiInitialized = true;
             _form1.BindAllVisionMasterDisplays();
             UpdateControlStatus();
+
         }
         private void Main_Shown(object sender, EventArgs e)
         {

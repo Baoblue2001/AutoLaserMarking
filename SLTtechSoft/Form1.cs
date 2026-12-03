@@ -113,8 +113,8 @@ namespace SLTtechSoft
             _languageFlag = new PictureBox
             {
                 Name = "picCurrentLanguage",
-                Location = new System.Drawing.Point(8, 6),
-                Size = new System.Drawing.Size(42, 28),
+                Location = new System.Drawing.Point(0, 0),
+                Size = new System.Drawing.Size(60, 46),
                 SizeMode = PictureBoxSizeMode.Zoom,
                 BackColor = Color.Transparent,
                 Cursor = Cursors.Hand
@@ -123,7 +123,7 @@ namespace SLTtechSoft
             _languageCaption = new Label
             {
                 Name = "lblCurrentLanguage",
-                Location = new System.Drawing.Point(58, 0),
+                Location = new System.Drawing.Point(70, 0),
                 Size = new System.Drawing.Size(106, 40),
                 TextAlign = ContentAlignment.MiddleLeft,
                 Font = new System.Drawing.Font("Segoe UI", 9.5f, System.Drawing.FontStyle.Bold),
@@ -2813,8 +2813,8 @@ namespace SLTtechSoft
                 return false;
             try
             {
-                x = checked((int)Math.Round(position.X, MidpointRounding.AwayFromZero));
-                y = checked((int)Math.Round(position.Y, MidpointRounding.AwayFromZero));
+                x = checked((int)Math.Round(position.X, 3));
+                y = checked((int)Math.Round(position.Y, 3));
                 return true;
             }
             catch (OverflowException) { return false; }

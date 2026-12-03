@@ -102,6 +102,7 @@
             this.label16 = new System.Windows.Forms.Label();
             this.label6 = new System.Windows.Forms.Label();
             this.tabPage4 = new System.Windows.Forms.TabPage();
+            this.cbMesEnable = new System.Windows.Forms.CheckBox();
             this.btnMesTest = new System.Windows.Forms.Button();
             this.label11 = new System.Windows.Forms.Label();
             this.txbMES_MCCode = new System.Windows.Forms.TextBox();
@@ -113,7 +114,6 @@
             this.txbMES_Port = new System.Windows.Forms.TextBox();
             this.label12 = new System.Windows.Forms.Label();
             this.txbMES_CheckCount = new System.Windows.Forms.TextBox();
-            this.cbMesEnable = new System.Windows.Forms.CheckBox();
             this.panel1.SuspendLayout();
             this.panel6.SuspendLayout();
             this.flowLayoutPanel1.SuspendLayout();
@@ -706,6 +706,12 @@
             this.tabPage4.Name = "tabPage4";
             this.tabPage4.UseVisualStyleBackColor = true;
             // 
+            // cbMesEnable
+            // 
+            resources.ApplyResources(this.cbMesEnable, "cbMesEnable");
+            this.cbMesEnable.Name = "cbMesEnable";
+            this.cbMesEnable.UseVisualStyleBackColor = true;
+            // 
             // btnMesTest
             // 
             resources.ApplyResources(this.btnMesTest, "btnMesTest");
@@ -770,12 +776,6 @@
             // 
             resources.ApplyResources(this.txbMES_CheckCount, "txbMES_CheckCount");
             this.txbMES_CheckCount.Name = "txbMES_CheckCount";
-            // 
-            // cbMesEnable
-            // 
-            resources.ApplyResources(this.cbMesEnable, "cbMesEnable");
-            this.cbMesEnable.Name = "cbMesEnable";
-            this.cbMesEnable.UseVisualStyleBackColor = true;
             // 
             // FormOption
             // 

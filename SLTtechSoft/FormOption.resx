@@ -1852,7 +1852,7 @@
     <value>NoControl</value>
   </data>
   <data name="btnRefreshPortPrinter.Location" type="System.Drawing.Point, System.Drawing">
-    <value>294, 1</value>
+    <value>294, 90</value>
   </data>
   <data name="btnRefreshPortPrinter.Size" type="System.Drawing.Size, System.Drawing">
     <value>145, 45</value>
@@ -1879,7 +1879,7 @@
     <value>NoControl</value>
   </data>
   <data name="label18.Location" type="System.Drawing.Point, System.Drawing">
-    <value>3, 3</value>
+    <value>3, 92</value>
   </data>
   <data name="label18.Margin" type="System.Windows.Forms.Padding, System.Windows.Forms">
     <value>3, 3, 3, 3</value>
@@ -1912,7 +1912,7 @@
     <value>NoControl</value>
   </data>
   <data name="btnPrinterConnect.Location" type="System.Drawing.Point, System.Drawing">
-    <value>294, 103</value>
+    <value>294, 192</value>
   </data>
   <data name="btnPrinterConnect.Size" type="System.Drawing.Size, System.Drawing">
     <value>145, 45</value>
@@ -1942,7 +1942,7 @@
     <value>8</value>
   </data>
   <data name="cbbPrinterDataBits.Location" type="System.Drawing.Point, System.Drawing">
-    <value>177, 81</value>
+    <value>177, 170</value>
   </data>
   <data name="cbbPrinterDataBits.Size" type="System.Drawing.Size, System.Drawing">
     <value>112, 29</value>
@@ -1990,7 +1990,7 @@
     <value>115200</value>
   </data>
   <data name="cbbPrinterBaudrate.Location" type="System.Drawing.Point, System.Drawing">
-    <value>176, 41</value>
+    <value>176, 130</value>
   </data>
   <data name="cbbPrinterBaudrate.Size" type="System.Drawing.Size, System.Drawing">
     <value>113, 29</value>
@@ -2017,7 +2017,7 @@
     <value>NoControl</value>
   </data>
   <data name="btnPrinterDisConnect.Location" type="System.Drawing.Point, System.Drawing">
-    <value>295, 154</value>
+    <value>295, 243</value>
   </data>
   <data name="btnPrinterDisConnect.Size" type="System.Drawing.Size, System.Drawing">
     <value>145, 45</value>
@@ -2044,7 +2044,7 @@
     <value>NoControl</value>
   </data>
   <data name="label5.Location" type="System.Drawing.Point, System.Drawing">
-    <value>4, 123</value>
+    <value>4, 212</value>
   </data>
   <data name="label5.Margin" type="System.Windows.Forms.Padding, System.Windows.Forms">
     <value>3, 3, 3, 3</value>
@@ -2074,7 +2074,7 @@
     <value>6</value>
   </data>
   <data name="cbbPrinterPort.Location" type="System.Drawing.Point, System.Drawing">
-    <value>176, 1</value>
+    <value>176, 90</value>
   </data>
   <data name="cbbPrinterPort.Size" type="System.Drawing.Size, System.Drawing">
     <value>113, 29</value>
@@ -2104,7 +2104,7 @@
     <value>Two</value>
   </data>
   <data name="cbbPrinterStopbits.Location" type="System.Drawing.Point, System.Drawing">
-    <value>177, 161</value>
+    <value>177, 250</value>
   </data>
   <data name="cbbPrinterStopbits.Size" type="System.Drawing.Size, System.Drawing">
     <value>111, 29</value>
@@ -2143,7 +2143,7 @@
     <value>Space</value>
   </data>
   <data name="cbbPrinterParity.Location" type="System.Drawing.Point, System.Drawing">
-    <value>177, 121</value>
+    <value>177, 210</value>
   </data>
   <data name="cbbPrinterParity.Size" type="System.Drawing.Size, System.Drawing">
     <value>111, 29</value>
@@ -2170,7 +2170,7 @@
     <value>NoControl</value>
   </data>
   <data name="label17.Location" type="System.Drawing.Point, System.Drawing">
-    <value>3, 43</value>
+    <value>3, 132</value>
   </data>
   <data name="label17.Margin" type="System.Windows.Forms.Padding, System.Windows.Forms">
     <value>3, 3, 3, 3</value>
@@ -2203,7 +2203,7 @@
     <value>NoControl</value>
   </data>
   <data name="label16.Location" type="System.Drawing.Point, System.Drawing">
-    <value>3, 83</value>
+    <value>3, 172</value>
   </data>
   <data name="label16.Margin" type="System.Windows.Forms.Padding, System.Windows.Forms">
     <value>3, 3, 3, 3</value>
@@ -2236,7 +2236,7 @@
     <value>NoControl</value>
   </data>
   <data name="label6.Location" type="System.Drawing.Point, System.Drawing">
-    <value>4, 163</value>
+    <value>4, 252</value>
   </data>
   <data name="label6.Margin" type="System.Windows.Forms.Padding, System.Windows.Forms">
     <value>3, 3, 3, 3</value>

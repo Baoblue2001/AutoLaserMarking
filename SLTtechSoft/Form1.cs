@@ -91,6 +91,7 @@ namespace SLTtechSoft
             InitializeLanguageSelector();
             AppLanguage savedLanguage = LanguageManager.Parse(Properties.Settings.Default.UiLanguage);
             ChangeLanguage(savedLanguage, false);
+            InitialPrinter();
         }
         /// <summary>
         /// The context menu used to select the application language.Language selector

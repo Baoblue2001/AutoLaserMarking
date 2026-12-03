@@ -3960,70 +3960,68 @@ namespace SLTtechSoft
         /// </summary>
         public string[] GetAutoProcessDashboardStatus()
         {
+            Func<string, string> T = LanguageManager.TranslateText;
             string surface = PLC.Read.AutoBits[PlcDic.CheckBottom] ? "BOT" : "TOP";
             string fidSurface = _autoFiducialSurface == LaserSettingLayout.LaserSurface.Bot ? "BOT" : "TOP";
             string markSurface = _autoMarkingSurface == LaserSettingLayout.LaserSurface.Bot ? "BOT" : "TOP";
             string codeSurface = _autoCodeSurface == LaserSettingLayout.LaserSurface.Bot ? "BOT" : "TOP";
 
-            string fid = _autoFiducialState == 0 ? "Idle" :
-                _autoFiducialState == 10 ? "Đang chờ VisionMaster / camera" :
-                _autoFiducialState == 20 ? "Chờ PLC nhả Start" :
-                _autoFiducialState == 30 ? "Hoàn tất - chờ PLC nhả yêu cầu" : "Lỗi / trạng thái không xác định";
+            string fid = _autoFiducialState == 0 ? T("Idle") :
+                _autoFiducialState == 10 ? T("Waiting for VisionMaster / camera") :
+                _autoFiducialState == 20 ? T("Waiting for PLC to release Start") :
+                _autoFiducialState == 30 ? T("Completed - waiting for PLC request release") : T("Error");
 
-            string marking = AutoMarkingProcessIndex == 0 ? "Idle" :
-                AutoMarkingProcessIndex == 5 ? "Đang chuẩn bị dữ liệu Marking" :
-                AutoMarkingProcessIndex == 10 ? "Đang chuẩn bị tọa độ" :
-                AutoMarkingProcessIndex == 15 ? "Chờ kết nối máy in" :
-                AutoMarkingProcessIndex == 16 ? "Chờ PLC xác nhận dữ liệu" :
-                AutoMarkingProcessIndex == 17 ? "Gửi lệnh Start Marking" :
-                AutoMarkingProcessIndex == 20 ? "Chờ PLC Marking xong" :
-                AutoMarkingProcessIndex == 21 ? "Chờ PLC nhả MarkingOneDone" :
-                AutoMarkingProcessIndex == 25 ? "Chuyển sang vị trí tiếp theo" :
-                AutoMarkingProcessIndex == 30 ? "Hoàn tất các vị trí" :
-                AutoMarkingProcessIndex == 35 ? "Chờ PLC xác nhận hoàn tất" :
-                AutoMarkingProcessIndex == 55 ? "Hoàn tất - chờ PLC nhả lệnh" : "Lỗi";
+            string marking = AutoMarkingProcessIndex == 0 ? T("Idle") :
+                AutoMarkingProcessIndex == 5 ? T("Preparing Marking data") :
+                AutoMarkingProcessIndex == 10 ? T("Preparing coordinates") :
+                AutoMarkingProcessIndex == 15 ? T("Waiting for printer connection") :
+                AutoMarkingProcessIndex == 16 ? T("Waiting for PLC data confirmation") :
+                AutoMarkingProcessIndex == 17 ? T("Sending Start Marking command") :
+                AutoMarkingProcessIndex == 20 ? T("Waiting for PLC Marking completion") :
+                AutoMarkingProcessIndex == 21 ? T("Waiting for PLC to release MarkingOneDone") :
+                AutoMarkingProcessIndex == 25 ? T("Moving to next position") :
+                AutoMarkingProcessIndex == 30 ? T("All positions completed") :
+                AutoMarkingProcessIndex == 35 ? T("Waiting for PLC completion confirmation") :
+                AutoMarkingProcessIndex == 55 ? T("Completed - waiting for PLC request release") : T("Error");
 
-            string code = _autoCheckCodeState == 0 ? "Idle" :
-                _autoCheckCodeState == 10 ? "Chuẩn bị tọa độ kiểm tra" :
-                _autoCheckCodeState == 15 ? "Chờ PLC yêu cầu chụp / quét" :
-                _autoCheckCodeState == 20 ? "Chờ kết quả VisionMaster" :
-                _autoCheckCodeState == 25 ? "Chờ PLC nhả StartCheckCode" :
-                _autoCheckCodeState == 50 ? "Chuẩn bị gửi dữ liệu MES" :
-                _autoCheckCodeState == 55 ? "Đang chờ MES ACK" :
-                _autoCheckCodeState == 60 ? "Hoàn tất - chờ PLC nhả yêu cầu" : "Lỗi";
+            string code = _autoCheckCodeState == 0 ? T("Idle") :
+                _autoCheckCodeState == 10 ? T("Preparing inspection coordinates") :
+                _autoCheckCodeState == 15 ? T("Waiting for PLC capture / scan request") :
+                _autoCheckCodeState == 20 ? T("Waiting for VisionMaster result") :
+                _autoCheckCodeState == 25 ? T("Waiting for PLC to release StartCheckCode") :
+                _autoCheckCodeState == 50 ? T("Preparing to send data to MES") :
+                _autoCheckCodeState == 55 ? T("Waiting for MES acknowledgement") :
+                _autoCheckCodeState == 60 ? T("Completed - waiting for PLC request release") : T("Error");
 
-            string active = "Không có Process Auto hoạt động";
-            string detail = "Đang chờ PLC yêu cầu";
+            string active = T("No Auto process is active");
+            string detail = T("Waiting for PLC request");
             if (_autoFiducialState != 0 && _autoFiducialState != 30)
             {
-                active = "AUTO FIDUCIAL";
-                detail = fid;
+                active = T("AUTO FIDUCIAL"); detail = fid;
             }
             else if (AutoMarkingProcessIndex != 0 && AutoMarkingProcessIndex != 55)
             {
-                active = "AUTO MARKING";
-                detail = marking;
+                active = T("AUTO MARKING"); detail = marking;
             }
             else if (_autoCheckCodeState != 0 && _autoCheckCodeState != 60)
             {
-                active = "AUTO CHECK CODE";
-                detail = code;
+                active = T("AUTO CHECK CODE"); detail = code;
             }
             else if (IndexProcessAutoScan != 0)
             {
-                active = "AUTO SCAN IMAGE";
-                detail = "Đang xử lý bước Scan Image: " + IndexProcessAutoScan;
+                active = T("AUTO SCAN IMAGE");
+                detail = T("Processing Scan Image step:") + " " + IndexProcessAutoScan;
             }
 
             return new[]
             {
-                active + Environment.NewLine + detail + Environment.NewLine + "PLC chọn mặt: " + surface,
-                "FIDUCIAL  [" + fidSurface + "]" + Environment.NewLine + fid +
-                    Environment.NewLine + "Điểm: " + _autoFiducialIndex + "/" + _autoFiducialCount,
-                "MARKING  [" + markSurface + "]" + Environment.NewLine + marking +
-                    Environment.NewLine + "Vị trí: " + (IndexPatternAuto + 1) + "/" + _autoMarkingCount,
-                "CHECK CODE  [" + codeSurface + "]" + Environment.NewLine + code +
-                    Environment.NewLine + "Vị trí: " + (_autoCodeIndex + 1) + "/" + _autoCodeCount
+                active + Environment.NewLine + detail + Environment.NewLine + T("PLC selected surface:") + " " + surface,
+                T("AUTO FIDUCIAL") + " [" + fidSurface + "]" + Environment.NewLine + fid +
+                    Environment.NewLine + T("Point:") + " " + _autoFiducialIndex + "/" + _autoFiducialCount,
+                T("AUTO MARKING") + " [" + markSurface + "]" + Environment.NewLine + marking +
+                    Environment.NewLine + T("Position:") + " " + (IndexPatternAuto + 1) + "/" + _autoMarkingCount,
+                T("AUTO CHECK CODE") + " [" + codeSurface + "]" + Environment.NewLine + code +
+                    Environment.NewLine + T("Position:") + " " + (_autoCodeIndex + 1) + "/" + _autoCodeCount
             };
         }
 

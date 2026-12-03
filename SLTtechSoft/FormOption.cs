@@ -14,6 +14,8 @@ namespace SLTtechSoft
         Form1 _form1;
         //Khai bao bien
         public Parameter Parameters { get; set; }
+        private ComboBox cbbPrinterMode;
+        private Label lblPrinterMode;
         private CameraSetting[] cameraSettings = new CameraSetting[4];
         private PLCConfigForm[] PLCSettings = new PLCConfigForm[2];
         public string[][] FolderImageFiles = new string[4][];

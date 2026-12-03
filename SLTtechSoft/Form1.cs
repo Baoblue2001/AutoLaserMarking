@@ -3221,6 +3221,9 @@ namespace SLTtechSoft
         private string _autoCodeExpectedPrint = "";
         private string _autoCodeActualScan = "";
         private string _autoCodeLastQr = "";
+        // Unique QR values collected during the complete PCB Check Code pass.
+        private readonly List<string> _autoCodeQrQueue = new List<string>();
+        private int _autoCodeMesSendIndex;
         private Task<bool> _autoCodeMesSendTask;
         private bool _autoCodeAllOk = true;
 
@@ -3272,6 +3275,9 @@ namespace SLTtechSoft
                     }
                     _autoCodeIndex = 0;
                     _autoCodeLastQr = "";
+                    _autoCodeQrQueue.Clear();
+                    _autoCodeMesSendIndex = 0;
+                    _autoCodeMesSendTask = null;
                     _autoCodeAllOk = true;
                     PLC.Write.AutoBits[PlcDic.CheckCodeOneDone] = false;
                     PLC.Write.AutoBits[PlcDic.CheckCodeALLDone] = false;
@@ -3336,7 +3342,12 @@ namespace SLTtechSoft
                         AutoAddPrintScanRow(_autoCodeIndex, _autoCodeExpectedPrint,
                             _autoCodeActualScan, _autoCodeCaptureOk);
                         if (!string.IsNullOrWhiteSpace(_autoCodeScanQr))
+                        {
                             _autoCodeLastQr = _autoCodeScanQr;
+                            // Send each product QR once, even if multiple marking items refer to it.
+                            if (!_autoCodeQrQueue.Contains(_autoCodeScanQr))
+                                _autoCodeQrQueue.Add(_autoCodeScanQr);
+                        }
                         _autoCheckCodeState = 25;
                     }
                     break;
@@ -3353,21 +3364,30 @@ namespace SLTtechSoft
                 case 50:
                     if (formOption?.Parameters?.MES?.MesEnabel == true)
                     {
-                        if (string.IsNullOrWhiteSpace(_autoCodeLastQr))
+                        if (_autoCodeQrQueue.Count == 0)
                         {
-                            AutoCheckCodeFail("No QR/DataMatrix result was available to send to MES.");
+                            AutoCheckCodeFail("No QR/DataMatrix result was collected from the PCB.");
                             return;
+                        }
+                        if (_autoCodeMesSendIndex >= _autoCodeQrQueue.Count)
+                        {
+                            PLC.Write.AutoBits[PlcDic.Result_Code_Exists] = _autoCodeAllOk;
+                            PLC.Write.AutoBits[PlcDic.CheckCodeALLDone] = true;
+                            _autoCheckCodeState = 60;
+                            break;
                         }
                         if (_autoCodeMesSendTask == null)
                         {
-                            string qrToSend = _autoCodeLastQr;
+                            string qrToSend = _autoCodeQrQueue[_autoCodeMesSendIndex];
+                            WriteLogPC(LogType.Mes, "MES Scan",
+                                "Sending QR " + (_autoCodeMesSendIndex + 1) + "/" + _autoCodeQrQueue.Count + ": " + qrToSend);
                             _autoCodeMesSendTask = Task.Run(() => MES.SendScanDataToMES(qrToSend));
                         }
                         _autoCheckCodeState = 55;
                     }
                     else
                     {
-                        PLC.Write.AutoBits[PlcDic.Result_Code_Exists] = _autoCodeAllOk && !string.IsNullOrWhiteSpace(_autoCodeLastQr);
+                        PLC.Write.AutoBits[PlcDic.Result_Code_Exists] = _autoCodeAllOk && _autoCodeQrQueue.Count > 0;
                         PLC.Write.AutoBits[PlcDic.CheckCodeALLDone] = true;
                         _autoCheckCodeState = 60;
                     }
@@ -3384,10 +3404,23 @@ namespace SLTtechSoft
                         AutoCheckCodeFail("MES did not acknowledge Scan Data. " + (MES.ExceptionCode ?? ""));
                         return;
                     }
-                    PLC.Write.AutoBits[PlcDic.Result_Code_Exists] = _autoCodeAllOk;
-                    PLC.Write.AutoBits[PlcDic.CheckCodeALLDone] = true;
-                    _autoCheckCodeState = 60;
-                    WriteLogPC(LogType.Mes, "MES", "Scan Data acknowledged. QR=" + _autoCodeLastQr);
+                    string acknowledgedQr = _autoCodeQrQueue[_autoCodeMesSendIndex];
+                    WriteLogPC(LogType.Mes, "MES",
+                        "Scan Data acknowledged (" + (_autoCodeMesSendIndex + 1) + "/" +
+                        _autoCodeQrQueue.Count + "). QR=" + acknowledgedQr);
+                    _autoCodeMesSendIndex++;
+                    if (_autoCodeMesSendIndex < _autoCodeQrQueue.Count)
+                    {
+                        // Return to state 50 and send the next product QR only after this ACK.
+                        _autoCheckCodeState = 50;
+                    }
+                    else
+                    {
+                        PLC.Write.AutoBits[PlcDic.Result_Code_Exists] = _autoCodeAllOk;
+                        PLC.Write.AutoBits[PlcDic.CheckCodeALLDone] = true;
+                        _autoCheckCodeState = 60;
+                        WriteLogPC(LogType.Mes, "MES", "All PCB QR values were acknowledged.");
+                    }
                     break;
 
                 case 60:
@@ -4033,6 +4066,8 @@ namespace SLTtechSoft
             _autoCodeIndex = 0;
             _autoCodeCount = 0;
             _autoCodeLastQr = "";
+            _autoCodeQrQueue.Clear();
+            _autoCodeMesSendIndex = 0;
             _autoCodeScanQr = "";
             _autoCodeExpectedPrint = "";
             _autoCodeActualScan = "";

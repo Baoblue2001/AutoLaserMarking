@@ -93,6 +93,21 @@ namespace SLTtechSoft
                 _autoDashboardLabels[i].Text = status[i];
         }
 
+        public void StopDashboardTimer()
+        {
+            if (_autoDashboardTimer == null) return;
+            try
+            {
+                _autoDashboardTimer.Stop();
+                _autoDashboardTimer.Dispose();
+            }
+            catch { }
+            finally
+            {
+                _autoDashboardTimer = null;
+            }
+        }
+
 
 
         public Main()

@@ -361,10 +361,10 @@ namespace SLTtechSoft
                 if (m > 2)
                 {
 
-                    if (hi[0] == 02 && hi.Length > 2)
+                    if (hi[0] == 02 && m > 2)
                     {
                         int ByteRecievedCount = 0;
-                        for (int i = 1; i < hi.Length; i++)
+                        for (int i = 1; i < m; i++)
                         {
                             if (hi[i] == 03)
                             {

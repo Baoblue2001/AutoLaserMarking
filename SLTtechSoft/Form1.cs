@@ -548,6 +548,7 @@ namespace SLTtechSoft
                 ReadDataPLC1();
                 AutoCheckFiducial();
                 AutoMarkingProcess();
+                AutoCheckCodeProcess();
                 AutoScanImage();
                 WriteDataPLC1();
             }
@@ -1879,6 +1880,14 @@ namespace SLTtechSoft
                     bool saveGraphic = isFilmStrip && formOption?.Parameters?.Cam != null && cam < formOption.Parameters.Cam.Length && formOption.Parameters.Cam[cam] != null && formOption.Parameters.Cam[cam].SaveGraphic;
                     result = process.Run(imageInput.Image, saveOriginal, saveGraphic);
 
+                    // Consume one PLC-requested Check Code trigger in this Vision run only.
+                    if (PLC.Read.AutoBits[PlcDic.Require_CheckCode] &&
+                        PLC.Read.AutoBits[PlcDic.StartCheckCode] &&
+                        Interlocked.CompareExchange(ref _autoCodeCapturePending, 0, 1) == 1)
+                    {
+                        AutoCaptureCodeResult(process, _autoCodeIndex);
+                    }
+
                     WriteLogPC(LogType.Vision, $"Vision{cam},Index{index}", result.ToString());
                     PLC.Write.AutoBits[PlcDic.ResultCam[cam]] = result != 0;
 
@@ -2789,8 +2798,9 @@ namespace SLTtechSoft
         {
             int x, y;
             if (!AutoTryConvertPlcCoordinate(machinePosition, out x, out y)) return false;
-            PLC.Write.WordIntegers[PlcDic.CheckCode_PosX] = x;
-            PLC.Write.WordIntegers[PlcDic.CheckCode_PosY] = y;
+            // Check Code uses the same scaled servo coordinate as Marking.
+            PLC.Write.WordIntegers[PlcDic.CheckCode_PosX] = checked(x * 1000);
+            PLC.Write.WordIntegers[PlcDic.CheckCode_PosY] = checked(y * 1000);
             return true;
         }
 
@@ -3151,6 +3161,287 @@ namespace SLTtechSoft
             _autoFiducialState = 20;
             WriteLogPC(LogType.Vision, "Auto Fiducial NG",
                 string.IsNullOrWhiteSpace(error) ? "Unknown Fiducial inspection error." : error);
+        }
+
+
+
+        // Auto Check Code state: 0 idle, 10 prepare coordinate, 15 wait PLC start,
+        // 20 wait Vision result, 25 wait start release, 50 send MES, 55 wait MES ACK.
+        private int _autoCheckCodeState;
+        private int _autoCodeIndex;
+        private int _autoCodeCount;
+        private int _autoCodeCapturePending;
+        private int _autoCodeCaptureDone;
+        private bool _autoCodeCaptureOk;
+        private string _autoCodeScanQr = "";
+        private string _autoCodeExpectedPrint = "";
+        private string _autoCodeActualScan = "";
+        private string _autoCodeLastQr = "";
+        private Task<bool> _autoCodeMesSendTask;
+
+        private void AutoCheckCodeProcess()
+        {
+            if (IsTestNoPLC || MachineMode != ModeMachine.Auto ||
+                PLCDevice == null || PLCDevice[0] == null || !PLCDevice[0].IsConnected)
+                return;
+
+            bool require = PLC.Read.AutoBits[PlcDic.Require_CheckCode];
+            bool start = PLC.Read.AutoBits[PlcDic.StartCheckCode];
+
+            if (!require)
+            {
+                if (_autoCheckCodeState != 0)
+                {
+                    _autoCheckCodeState = 0;
+                    _autoCodeIndex = _autoCodeCount = 0;
+                    Interlocked.Exchange(ref _autoCodeCapturePending, 0);
+                    Interlocked.Exchange(ref _autoCodeCaptureDone, 0);
+                    PLC.Write.AutoBits[PlcDic.CheckCodeOneDone] = false;
+                    PLC.Write.AutoBits[PlcDic.CheckCodeALLDone] = false;
+                    PLC.Write.AutoBits[PlcDic.Result_Code_Exists] = false;
+                    PLC.Write.AutoBits[PlcDic.WriteDataToPlcDone] = false;
+                    _autoCodeMesSendTask = null;
+                }
+                return;
+            }
+
+            switch (_autoCheckCodeState)
+            {
+                case 0:
+                    if (!AutoTryGetMarkingCount(out _autoCodeCount) || _autoCodeCount <= 0)
+                    {
+                        AutoCheckCodeFail("Could not read Marking positions for Check Code.");
+                        return;
+                    }
+                    _autoCodeIndex = 0;
+                    _autoCodeLastQr = "";
+                    PLC.Write.AutoBits[PlcDic.CheckCodeOneDone] = false;
+                    PLC.Write.AutoBits[PlcDic.CheckCodeALLDone] = false;
+                    PLC.Write.AutoBits[PlcDic.Result_Code_Exists] = false;
+                    _autoCheckCodeState = 10;
+                    break;
+
+                case 10:
+                    if (_autoCodeIndex >= _autoCodeCount)
+                    {
+                        _autoCheckCodeState = 50;
+                        break;
+                    }
+                    if (!AutoTryGetMarkingTeachPoint(_autoCodeIndex, out PointF teach, out string error))
+                    {
+                        AutoCheckCodeFail(error);
+                        return;
+                    }
+                    PointF corrected = AutoApplyFiducialOffsetXY(teach, AutoFiducialOffset);
+                    try
+                    {
+                        if (!AutoWriteCodeCoordinates(corrected))
+                        {
+                            AutoCheckCodeFail("Check Code coordinate is outside the PLC integer range.");
+                            return;
+                        }
+                    }
+                    catch (Exception ex)
+                    {
+                        AutoCheckCodeFail("Check Code coordinate conversion failed: " + ex.Message);
+                        return;
+                    }
+                    PLC.Write.AutoBits[PlcDic.WriteDataToPlcDone] = true;
+                    _autoCheckCodeState = 15;
+                    break;
+
+                case 15:
+                    if (start)
+                    {
+                        _autoCodeScanQr = "";
+                        _autoCodeExpectedPrint = "";
+                        _autoCodeActualScan = "";
+                        Interlocked.Exchange(ref _autoCodeCaptureDone, 0);
+                        Interlocked.Exchange(ref _autoCodeCapturePending, 1);
+                        PLC.Write.AutoBits[PlcDic.WriteDataToPlcDone] = false;
+                        _autoCheckCodeState = 20;
+                    }
+                    break;
+
+                case 20:
+                    if (Interlocked.CompareExchange(ref _autoCodeCaptureDone, 0, 1) == 1)
+                    {
+                        PLC.Write.AutoBits[PlcDic.CheckCodeOneDone] = true;
+                        AutoAddPrintScanRow(_autoCodeIndex, _autoCodeExpectedPrint,
+                            _autoCodeActualScan, _autoCodeCaptureOk);
+                        if (!string.IsNullOrWhiteSpace(_autoCodeScanQr))
+                            _autoCodeLastQr = _autoCodeScanQr;
+                        _autoCheckCodeState = 25;
+                    }
+                    break;
+
+                case 25:
+                    if (!start)
+                    {
+                        PLC.Write.AutoBits[PlcDic.CheckCodeOneDone] = false;
+                        _autoCodeIndex++;
+                        _autoCheckCodeState = 10;
+                    }
+                    break;
+
+                case 50:
+                    if (formOption?.Parameters?.MES?.MesEnabel == true)
+                    {
+                        if (string.IsNullOrWhiteSpace(_autoCodeLastQr))
+                        {
+                            AutoCheckCodeFail("No QR/DataMatrix result was available to send to MES.");
+                            return;
+                        }
+                        if (_autoCodeMesSendTask == null)
+                        {
+                            string qrToSend = _autoCodeLastQr;
+                            _autoCodeMesSendTask = Task.Run(() => MES.SendScanDataToMES(qrToSend));
+                        }
+                        _autoCheckCodeState = 55;
+                    }
+                    else
+                    {
+                        PLC.Write.AutoBits[PlcDic.Result_Code_Exists] = !string.IsNullOrWhiteSpace(_autoCodeLastQr);
+                        PLC.Write.AutoBits[PlcDic.CheckCodeALLDone] = true;
+                        _autoCheckCodeState = 60;
+                    }
+                    break;
+
+                case 55:
+                    if (_autoCodeMesSendTask == null || !_autoCodeMesSendTask.IsCompleted) break;
+                    bool mesAck = false;
+                    try { mesAck = _autoCodeMesSendTask.GetAwaiter().GetResult(); }
+                    catch (Exception ex) { WriteLogPC(LogType.Mes, "MES Scan", ex.Message); }
+                    _autoCodeMesSendTask = null;
+                    if (!mesAck)
+                    {
+                        AutoCheckCodeFail("MES did not acknowledge Scan Data. " + (MES.ExceptionCode ?? ""));
+                        return;
+                    }
+                    PLC.Write.AutoBits[PlcDic.Result_Code_Exists] = true;
+                    PLC.Write.AutoBits[PlcDic.CheckCodeALLDone] = true;
+                    _autoCheckCodeState = 60;
+                    WriteLogPC(LogType.Mes, "MES", "Scan Data acknowledged. QR=" + _autoCodeLastQr);
+                    break;
+
+                case 60:
+                case 99:
+                    // Hold completion/error until PLC releases Require_CheckCode.
+                    break;
+            }
+        }
+
+        private void AutoCaptureCodeResult(VisionMasterProcess process, int markingIndex)
+        {
+            bool ok = true;
+            string expected = "";
+            string actual = "";
+            string qr = "";
+            try
+            {
+                if (formModel?.laserSettingLayout?.markings == null ||
+                    markingIndex < 0 || markingIndex >= formModel.laserSettingLayout.markings.Count)
+                    throw new InvalidOperationException("Current Marking index is invalid.");
+
+                LaserMarkingParameter marking = formModel.laserSettingLayout.markings[markingIndex];
+                string type = (marking.PrintType ?? "").Replace(" ", "").ToUpperInvariant();
+                bool needQr = type.Contains("QR") || type.Contains("CODE");
+                bool needText = type.Contains("TEXT");
+                if (!needQr && !needText)
+                    throw new InvalidOperationException("Unsupported PrintType: " + marking.PrintType);
+
+                if (needQr)
+                {
+                    if (!process.TryGetStringOutput("Scan_QR", out qr))
+                        throw new InvalidOperationException("VisionMaster output Scan_QR was not found.");
+                    string expectedQr = MesDataInfomation?.Code ?? "";
+                    expected += expectedQr;
+                    actual += qr ?? "";
+                    ok &= AutoCompareScanText(expectedQr, qr);
+                }
+
+                if (needText)
+                {
+                    if (!process.TryGetStringOutput("Scan_Text", out string scanText))
+                        throw new InvalidOperationException("VisionMaster output Scan_Text was not found.");
+                    string expectedText = AutoGetExpectedTextForPrintType(type);
+                    if (string.IsNullOrWhiteSpace(expectedText))
+                        throw new InvalidOperationException("Cannot map MES text value for PrintType " + marking.PrintType);
+                    if (expected.Length > 0) { expected += Environment.NewLine; actual += Environment.NewLine; }
+                    expected += expectedText;
+                    actual += scanText ?? "";
+                    ok &= AutoCompareScanText(expectedText, scanText);
+                }
+
+                _autoCodeScanQr = qr ?? "";
+                _autoCodeExpectedPrint = expected;
+                _autoCodeActualScan = actual;
+                _autoCodeCaptureOk = ok;
+            }
+            catch (Exception ex)
+            {
+                _autoCodeCaptureOk = false;
+                _autoCodeExpectedPrint = expected;
+                _autoCodeActualScan = actual;
+                WriteLogPC(LogType.Vision, "Check Code NG", ex.Message);
+            }
+            finally
+            {
+                Interlocked.Exchange(ref _autoCodeCaptureDone, 1);
+            }
+        }
+
+        // MES protocol values: Value2=2-line text, Value3=1-line text, Value4=3-line text.
+        private string AutoGetExpectedTextForPrintType(string printType)
+        {
+            if (MesDataInfomation == null) return "";
+            string serial = MesDataInfomation.SerialNo ?? "";
+            string date = MesDataInfomation.YMMDDN ?? "";
+            string rank = "";
+            if (MesDataInfomation.Rank != null && MesDataInfomation.Rank.Length > 0)
+                rank = MesDataInfomation.Rank[Math.Max(0, Math.Min(RankIndex, MesDataInfomation.Rank.Length - 1))] ?? "";
+
+            if (printType.Contains("TEXT2")) return date + Environment.NewLine + serial;
+            if (printType.Contains("TEXT3")) return serial + Environment.NewLine + date + Environment.NewLine + rank;
+            if (printType.Contains("TEXT1")) return serial;
+            return "";
+        }
+
+        private static bool AutoCompareScanText(string expected, string actual)
+        {
+            string Normalize(string value) =>
+                (value ?? "").Replace("\r\n", "\n").Replace("\r", "\n")
+                    .Split('\n').Select(line => line.Trim()).Aggregate((left, right) => left + "\n" + right);
+            return string.Equals(Normalize(expected), Normalize(actual), StringComparison.Ordinal);
+        }
+
+        private void AutoAddPrintScanRow(int index, string printData, string scanData, bool ok)
+        {
+            if (formMain?.dgvPrintScanDataTable == null) return;
+            Action add = () =>
+            {
+                DataGridView grid = formMain.dgvPrintScanDataTable;
+                if (grid.Columns.Count < 4) return;
+                int row = grid.Rows.Add();
+                grid.Rows[row].Cells[0].Value = MesDataInfomation?.Code ?? "";
+                grid.Rows[row].Cells[1].Value = printData;
+                grid.Rows[row].Cells[2].Value = scanData;
+                grid.Rows[row].Cells[3].Value = ok ? "OK" : "NG";
+                grid.Rows[row].DefaultCellStyle.BackColor = ok ? Color.Honeydew : Color.MistyRose;
+            };
+            try { if (formMain.InvokeRequired) formMain.Invoke(add); else add(); }
+            catch (Exception ex) { WriteLogPC(LogType.Main, "Print/Scan Table", ex.Message); }
+        }
+
+        private void AutoCheckCodeFail(string message)
+        {
+            Interlocked.Exchange(ref _autoCodeCapturePending, 0);
+            PLC.Write.AutoBits[PlcDic.WriteDataToPlcDone] = false;
+            PLC.Write.AutoBits[PlcDic.CheckCodeOneDone] = false;
+            PLC.Write.AutoBits[PlcDic.CheckCodeALLDone] = false;
+            PLC.Write.AutoBits[PlcDic.Result_Code_Exists] = false;
+            _autoCheckCodeState = 99;
+            WriteLogPC(LogType.Main, "Check Code NG", message);
         }
 
 

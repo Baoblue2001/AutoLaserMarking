@@ -55,7 +55,7 @@ namespace SLTtechSoft
                 {
                     Dock = DockStyle.Top,
                     Height = 24,
-                    Text = titles[i],
+                    Text = LanguageManager.TranslateText(titles[i]),
                     Font = new Font("Segoe UI", 9f, FontStyle.Bold),
                     ForeColor = Color.FromArgb(0, 145, 145),
                     TextAlign = ContentAlignment.MiddleLeft
@@ -63,7 +63,7 @@ namespace SLTtechSoft
                 var body = new Label
                 {
                     Dock = DockStyle.Fill,
-                    Text = "Đang khởi tạo...",
+                    Text = LanguageManager.TranslateText("Initializing..."),
                     Font = new Font("Segoe UI", 9f, FontStyle.Regular),
                     ForeColor = Color.FromArgb(45, 45, 45),
                     TextAlign = ContentAlignment.MiddleLeft,

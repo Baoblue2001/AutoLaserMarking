@@ -12,6 +12,87 @@ namespace SLTtechSoft
     {
         public bool IsUiInitialized { get; private set; } = false;
 
+        private System.Windows.Forms.Timer _autoDashboardTimer;
+        private readonly Label[] _autoDashboardLabels = new Label[4];
+
+        private void InitializeAutoProcessDashboard()
+        {
+            if (panel17 == null) return;
+
+            panel17.SuspendLayout();
+            panel17.Controls.Clear();
+            panel17.BackColor = Color.White;
+            panel17.Padding = new Padding(8);
+            panel17.BorderStyle = BorderStyle.FixedSingle;
+
+            var layout = new TableLayoutPanel
+            {
+                Dock = DockStyle.Fill,
+                BackColor = Color.White,
+                ColumnCount = 4,
+                RowCount = 1,
+                Margin = Padding.Empty,
+                Padding = Padding.Empty
+            };
+            for (int i = 0; i < 4; i++)
+                layout.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, i == 0 ? 24f : 25.333f));
+            layout.RowStyles.Add(new RowStyle(SizeType.Percent, 100f));
+
+            string[] titles = { "PROCESS AUTO", "AUTO FIDUCIAL", "AUTO MARKING", "AUTO CHECK CODE" };
+            for (int i = 0; i < 4; i++)
+            {
+                var card = new Panel
+                {
+                    Dock = DockStyle.Fill,
+                    BackColor = Color.White,
+                    BorderStyle = BorderStyle.FixedSingle,
+                    Margin = new Padding(i == 0 ? 0 : 6, 0, 6, 0),
+                    Padding = new Padding(8)
+                };
+                var title = new Label
+                {
+                    Dock = DockStyle.Top,
+                    Height = 24,
+                    Text = titles[i],
+                    Font = new Font("Segoe UI", 9f, FontStyle.Bold),
+                    ForeColor = Color.FromArgb(0, 145, 145),
+                    TextAlign = ContentAlignment.MiddleLeft
+                };
+                var body = new Label
+                {
+                    Dock = DockStyle.Fill,
+                    Text = "Đang khởi tạo...",
+                    Font = new Font("Segoe UI", 9f, FontStyle.Regular),
+                    ForeColor = Color.FromArgb(45, 45, 45),
+                    TextAlign = ContentAlignment.MiddleLeft,
+                    AutoEllipsis = true
+                };
+                card.Controls.Add(body);
+                card.Controls.Add(title);
+                layout.Controls.Add(card, i, 0);
+                _autoDashboardLabels[i] = body;
+            }
+
+            panel17.Controls.Add(layout);
+            panel17.ResumeLayout(true);
+
+            if (_autoDashboardTimer != null) _autoDashboardTimer.Stop();
+            _autoDashboardTimer = new System.Windows.Forms.Timer { Interval = 250 };
+            _autoDashboardTimer.Tick += (sender, args) => RefreshAutoProcessDashboard();
+            _autoDashboardTimer.Start();
+            RefreshAutoProcessDashboard();
+        }
+
+        private void RefreshAutoProcessDashboard()
+        {
+            if (_form1 == null || _autoDashboardLabels[0] == null) return;
+            string[] status = _form1.GetAutoProcessDashboardStatus();
+            for (int i = 0; i < _autoDashboardLabels.Length && i < status.Length; i++)
+                _autoDashboardLabels[i].Text = status[i];
+        }
+
+
+
         public Main()
         {
             InitializeComponent();
@@ -67,6 +148,7 @@ namespace SLTtechSoft
         public void InitializeUI(Form1 obj)
         {
             _form1 = obj;
+            InitializeAutoProcessDashboard();
             IsShowMainLog = true;
             IsShowVisionLog = true;
             UpdateShowMainLog();

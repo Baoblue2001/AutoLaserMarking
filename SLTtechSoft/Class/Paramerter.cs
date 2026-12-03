@@ -62,8 +62,15 @@ namespace SLTtechSoft
         HardwareAuto,
         HardwareManual
     }
+    public enum PrinterConnectionMode
+    {
+        TcpServer,
+        SerialPort
+    }
+
     public class PrinterSetting
     {
+        public PrinterConnectionMode ConnectionMode = PrinterConnectionMode.TcpServer;
         public string PortName = "COM1";
         public int BaudRate = 9600;
         public int DataBits = 0;

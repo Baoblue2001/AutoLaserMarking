@@ -1047,7 +1047,6 @@ namespace SLTtechSoft
             }
             if (CountStartThread == 10)
             {
-                InitialPrinter();
                 threadCam1.Start();
                 ConnectPLC(0);
                 trd.Start();
@@ -2139,245 +2138,246 @@ namespace SLTtechSoft
         public TcpListener Printerlistener;
         private TcpClient Printerclient;
         private NetworkStream Printerstream;
+        private SerialPort PrinterSerialPort;
         private readonly int Printerport = 1000;
+        private readonly object PrinterWriteLock = new object();
         public event Action<string> DataReceived;
         public int IndexPatternAuto = 0;
         public int RankIndex = 0;
-        public void InitialPrinter()
-        {
-            Printerlistener = new TcpListener(IPAddress.Any, Printerport);
-            Printerlistener.Start();
-            WriteLogPC(LogType.Main,"Printer","Server started on port " + Printerport);
-            Printerlistener.BeginAcceptTcpClient(new AsyncCallback(PrinterOnClientConnected), null);
-        }
-        public void PrinterOnClientConnected(IAsyncResult ar)
-        {
-            Printerclient = Printerlistener.EndAcceptTcpClient(ar);
-            Printerstream = Printerclient.GetStream();
-            WriteLogPC(LogType.Main, "Printer", "Client Connected");
 
-            Thread thread = new Thread(PrinterReceiveData);
-            thread.IsBackground = true;
-            thread.Start();
-            lblPrinterConnection.BackColor = Color.Green;
-        }
-        private void PrinterReceiveData()
+        public void PrinterConnect()
         {
-            byte[] buffer = new byte[1024];
-            while (Printerclient.Connected)
+            PrinterStop(false);
+            if (formOption == null || formOption.Parameters == null)
+                throw new InvalidOperationException("Printer parameters are not loaded.");
+
+            if (formOption.Parameters.Printer.ConnectionMode == PrinterConnectionMode.SerialPort)
             {
-                try
-                {
-                    int bytesRead = Printerstream.Read(buffer, 0, buffer.Length);
-                    if (bytesRead == 0) break;
-
-                    string receivedText = Encoding.UTF8.GetString(buffer, 0, bytesRead);
-                    //LOG
-                    this.Invoke(new Action(() =>
-                    {
-                        WriteLogPC(LogType.Main, "Priter", $"Recived: {receivedText}");
-                    }));
-
-                    Printer_HandleDataReceived(receivedText);
-                    DataReceived?.Invoke(receivedText); // Gọi sự kiện
-
-                }
-                catch (Exception ex)
-                {
-                    WriteLogPC(LogType.Main, "Printer", "Receive error: " + ex.Message);
-                    break;
-                }
-            }
-            WriteLogPC(LogType.Main, "Printer", "Client disconnected");
-            Printerstream.Close();
-            Printerclient.Close();
-        }
-        public void PrinterSendData(string message)
-        {
-            if (Printerclient != null && Printerclient.Connected)
-            {
-                byte[] data = Encoding.UTF8.GetBytes(message);
-                Printerstream.Write(data, 0, data.Length);
-
-                //LOG
-                this.Invoke(new Action(() => {
-                    WriteLogPC(LogType.Main, "Printer", $"Sent: {message}");
-                }));
-
+                PrinterSetting setting = formOption.Parameters.Printer;
+                PrinterSerialPort = new SerialPort(setting.PortName, setting.BaudRate,
+                    (Parity)Enum.Parse(typeof(Parity), setting.Parity, true),
+                    setting.DataBits, (StopBits)Enum.Parse(typeof(StopBits), setting.StopBits, true));
+                PrinterSerialPort.DataReceived += PrinterSerialPort_DataReceived;
+                PrinterSerialPort.Open();
+                WriteLogPC(LogType.Main, "Printer", "COM connected: " + setting.PortName);
+                SetPrinterConnectionStatus(true);
             }
             else
             {
-                //LOG
-                this.Invoke(new Action(() => {
-                    WriteLogPC(LogType.Main, "Printer", $"Sent: No client connected.");
-                }));
-
+                Printerlistener = new TcpListener(IPAddress.Any, Printerport);
+                Printerlistener.Start();
+                WriteLogPC(LogType.Main, "Printer", "TCP/IP Server listening on port " + Printerport);
+                Printerlistener.BeginAcceptTcpClient(PrinterOnClientConnected, null);
             }
         }
-        private void Printer_HandleDataReceived(string PrinterReceived)
+
+        private void SetPrinterConnectionStatus(bool connected)
         {
-            string SetPrintType;
-            string SetDirection;
-            string SetTextPosition;
-            string CurrentSerialNo;
-            string CurrentYMMDDN;
-            string[] ArrayPrintRecived;
-            string ThisPrintType;
+            if (IsDisposed || !IsHandleCreated) return;
+            if (InvokeRequired)
+                BeginInvoke(new Action<bool>(SetPrinterConnectionStatus), connected);
+            else
+                lblPrinterConnection.BackColor = connected ? Color.Green : Color.Red;
+        }
+
+        public void InitialPrinter()
+        {
+            // Kept for compatibility with older callers. Connection is now controlled in Option.
+            PrinterConnect();
+        }
+
+        public void PrinterOnClientConnected(IAsyncResult ar)
+        {
             try
             {
+                TcpListener listener = Printerlistener;
+                if (listener == null) return;
+                TcpClient client = listener.EndAcceptTcpClient(ar);
+                Printerclient = client;
+                Printerstream = client.GetStream();
+                WriteLogPC(LogType.Main, "Printer", "TCP client connected.");
+                SetPrinterConnectionStatus(true);
+                Thread thread = new Thread(PrinterReceiveData) { IsBackground = true };
+                thread.Start(client);
+            }
+            catch (ObjectDisposedException) { }
+            catch (Exception ex) { WriteLogPC(LogType.Main, "Printer", "Accept error: " + ex.Message); }
+        }
 
-                if (true)
+        private void PrinterReceiveData(object state)
+        {
+            TcpClient client = state as TcpClient;
+            byte[] buffer = new byte[1024];
+            try
+            {
+                NetworkStream stream = client.GetStream();
+                while (client.Connected)
                 {
-                    if (PrinterReceived == null || PrinterReceived == "")
-                        throw new Exception("Print Data Recived Empty");
-                    if (IndexPatternAuto >= formModel.laserSettingLayout.markings.Count)
+                    int bytesRead = stream.Read(buffer, 0, buffer.Length);
+                    if (bytesRead <= 0) break;
+                    string receivedText = Encoding.UTF8.GetString(buffer, 0, bytesRead);
+                    WriteLogPC(LogType.Main, "Printer", "Received: " + receivedText);
+                    Printer_HandleDataReceived(receivedText);
+                    DataReceived?.Invoke(receivedText);
+                }
+            }
+            catch (Exception ex) { WriteLogPC(LogType.Main, "Printer", "Receive error: " + ex.Message); }
+            finally
+            {
+                try { client.Close(); } catch { }
+                if (ReferenceEquals(Printerclient, client))
+                {
+                    Printerclient = null;
+                    Printerstream = null;
+                    SetPrinterConnectionStatus(false);
+                }
+                WriteLogPC(LogType.Main, "Printer", "TCP client disconnected.");
+                try
+                {
+                    if (Printerlistener != null)
+                        Printerlistener.BeginAcceptTcpClient(PrinterOnClientConnected, null);
+                }
+                catch (Exception ex) { WriteLogPC(LogType.Main, "Printer", "Reconnect wait error: " + ex.Message); }
+            }
+        }
+
+        private void PrinterSerialPort_DataReceived(object sender, SerialDataReceivedEventArgs e)
+        {
+            try
+            {
+                SerialPort port = sender as SerialPort;
+                if (port == null || !port.IsOpen) return;
+                string receivedText = port.ReadExisting();
+                if (string.IsNullOrWhiteSpace(receivedText)) return;
+                WriteLogPC(LogType.Main, "Printer", "Received: " + receivedText);
+                Printer_HandleDataReceived(receivedText);
+                DataReceived?.Invoke(receivedText);
+            }
+            catch (Exception ex) { WriteLogPC(LogType.Main, "Printer", "COM receive error: " + ex.Message); }
+        }
+
+        public bool PrinterSendData(string message)
+        {
+            if (message == null) message = string.Empty;
+            try
+            {
+                byte[] data = Encoding.UTF8.GetBytes(message);
+                lock (PrinterWriteLock)
+                {
+                    if (PrinterSerialPort != null && PrinterSerialPort.IsOpen)
+                        PrinterSerialPort.Write(data, 0, data.Length);
+                    else if (Printerclient != null && Printerclient.Connected && Printerstream != null)
+                        Printerstream.Write(data, 0, data.Length);
+                    else
                     {
-                        PrinterSendData(" ");
-                        return;
-                    }
-                    //if (CurrentTimeMarking >= formModel.modelParameter.patterns[IndexPatternAuto].MarkingTime)
-                    //{
-                    //    DetectFinishAPatternPrint = true;
-                    //}
-
-                    string ThisDirection = "";
-                    string ThisPosition = "";
-
-                    ArrayPrintRecived = PrinterReceived.Split(' ');
-                    ThisPrintType = ArrayPrintRecived[0];
-                    // ThisPrintType : CODE OR TEXT
-                    if (ArrayPrintRecived.Length >= 2) ThisDirection = ArrayPrintRecived[1];
-                    // ThisDirection : 0 OR 90
-                    if (ArrayPrintRecived.Length >= 3) ThisPosition = ArrayPrintRecived[2];
-                    // This Position : BOTTOM, RIGHT, LEFT, TOP
-                    SetPrintType = formModel.laserSettingLayout.markings[IndexPatternAuto].PrintType;
-                    //SET PrintType : Code, Text1, Text 2, Text 3, Code Text 1, Code Text 2, Code Text 3
-                    SetDirection = formModel.laserSettingLayout.markings[IndexPatternAuto].Rotate;
-                    // Set Direction : 0 or 90
-                    SetTextPosition = formModel.laserSettingLayout.markings[IndexPatternAuto].Type;
-                    // set text position : Top, Bottom, Left, Right 
-
-                    CurrentSerialNo = formModel.laserSettingLayout.markings[IndexPatternAuto].Content;
-                    CurrentYMMDDN = formMain.txtYMMDDN.Text;
-
-                    // Chỗ này cần cập nhật Rank theo bảng Rank mới.
-                    // Lấy dữ liệu rank
-                    string CurrentRank = formMain.txtRank.Text;
-                    if (formOption.Parameters.MES.MesEnabel)
-                    {
-                        if (MesDataInfomation.Rank != null && MesDataInfomation.Rank.Length > 0 &&
-                            formMain.dgvRank.Rows.Count > 0 &&
-                            RankIndex >= 0 && RankIndex < formMain.dgvRank.Rows.Count)
-                        {
-                            object rankValue = formMain.dgvRank.Rows[RankIndex].Cells[0].Value;
-                            if (rankValue != null) CurrentRank = rankValue.ToString();
-                        }
-                    }
-                    if (CurrentSerialNo == "" || CurrentYMMDDN == "")
-                        throw new Exception("Serial No or YMMDDN is Empty");
-                    string DataEmpty = " ";
-                    string DataCodeEmpty = " ";
-                    string CodeSend = CurrentYMMDDN + CurrentSerialNo;
-
-                    string TextSend = CurrentSerialNo + Environment.NewLine + CurrentYMMDDN + Environment.NewLine + CurrentRank;
-                    // Đoạn này sẽ kiểm tra xem là có phải dạng Text1, text 2, text 3 hay k
-                    //if (SetPrintType.Contains(PrintOption.PrintType.Text1))
-                    //{
-                    //    if (formOption.Parameters.Option.BarcodeRankPrint)
-                    //    {
-                    //        TextSend = CurrentRank;
-                    //    }
-                    //    else
-                    //    {
-                    //        TextSend = CurrentSerialNo;
-                    //    }
-                    //}
-                    //else
-                    //{
-                    //    if (SetPrintType.Contains(PrintOption.PrintType.Text2))
-                    //    {
-                    //        TextSend = CurrentYMMDDN + Environment.NewLine + CurrentRank;
-                    //    }
-                    //    else
-                    //    {
-                    //        if (SetPrintType.Contains(PrintOption.PrintType.Text3))
-                    //        {
-                    //            TextSend = CurrentSerialNo + Environment.NewLine + CurrentYMMDDN + Environment.NewLine + CurrentRank;
-                    //        }
-                    //    }
-                    //}
-
-                    // xử lý khi trong quá trình Auto
-                    if (true)
-                    {
-                        // trên phần mề EzCard setting Code
-                        if (ThisPrintType == "CODE")
-                        {
-                            if (SetPrintType==ThisPrintType)
-                            {
-                                
-                                    //Gửi xuống máy in
-                                    PrinterSendData(CodeSend);
-
-                                    //if (PLC.Read.Auto.Auto)
-                                    //{
-                                    //    //LOG
-                                    //    this.Invoke(new Action(() =>
-                                    //    {
-                                    //        UpdatePrintScanDataTable(SttUpdatePrintDatatable, CodeSend, null, false);
-                                    //    }));
-
-                                    //    SttUpdatePrintDatatable++;
-                                    //}
-                                    //PLC.Write.Auto.restart_triger = true;
-                                    //nếu không chứa Text thì mới tăng lên 1
-                                    //if (SetPrintType == "Code")
-                                    //{
-                                    //    // Tăng Serial lên
-                                    //    IncreaseOneSerialNo();
-                                    //}
-                            }
-                            else PrinterSendData(DataCodeEmpty);
-                        }
-                        else
-                        {
-                            if (SetPrintType.Contains("Text"))
-                            {
-                                if (ThisPrintType == SetPrintType&& ThisDirection == SetDirection && ThisPosition == SetTextPosition)
-                                {
-                                    PrinterSendData(TextSend);
-                                    //CurrentTimeMarking++;
-                                    //PLC.Write.Auto.restart_triger = true;
-                                    //// Tăng Serial lên
-                                    //IncreaseOneSerialNo();
-
-                                }
-                            }
-                            else PrinterSendData(DataEmpty);
-
-
-                        }
+                        WriteLogPC(LogType.Main, "Printer", "Send failed: printer is not connected.");
+                        return false;
                     }
                 }
-
+                WriteLogPC(LogType.Main, "Printer", "Sent: " + message);
+                return true;
             }
             catch (Exception ex)
             {
-                //LOG
-                this.Invoke(new Action(() =>
-                {
-                    WriteLogPC(LogType.Main, "Printer_Handle", ex.Message);
-                }));
+                WriteLogPC(LogType.Main, "Printer", "Send error: " + ex.Message);
+                return false;
             }
         }
+
+        private void Printer_HandleDataReceived(string PrinterReceived)
+        {
+            try
+            {
+                if (string.IsNullOrWhiteSpace(PrinterReceived))
+                    return;
+
+                string[] requests = PrinterReceived.Split(new[] { '\\r', '\\n' }, StringSplitOptions.RemoveEmptyEntries);
+                foreach (string request in requests)
+                    Printer_HandleSingleRequest(request.Trim());
+            }
+            catch (Exception ex)
+            {
+                WriteLogPC(LogType.Main, "Printer_Handle", ex.Message);
+            }
+        }
+
+        private void Printer_HandleSingleRequest(string PrinterReceived)
+        {
+            try
+            {
+                if (IndexPatternAuto < 0 || formModel == null ||
+                    formModel.laserSettingLayout == null ||
+                    IndexPatternAuto >= formModel.laserSettingLayout.markings.Count)
+                {
+                    PrinterSendData(" ");
+                    return;
+                }
+
+                string[] parts = PrinterReceived.Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries);
+                if (parts.Length == 0) return;
+                string requestType = parts[0].ToUpperInvariant();
+                string direction = parts.Length > 1 ? parts[1] : "";
+                string position = parts.Length > 2 ? parts[2].ToUpperInvariant() : "";
+
+                var marking = formModel.laserSettingLayout.markings[IndexPatternAuto];
+                string printType = marking.PrintType ?? "";
+                string serialNo = marking.Content ?? "";
+                string ymmddn = formMain.txtYMMDDN.Text ?? "";
+                string rank = formMain.txtRank.Text ?? "";
+
+                if (formOption.Parameters.MES.MesEnabel &&
+                    MesDataInfomation.Rank != null && RankIndex >= 0 &&
+                    RankIndex < formMain.dgvRank.Rows.Count)
+                {
+                    object rankValue = formMain.dgvRank.Rows[RankIndex].Cells[0].Value;
+                    if (rankValue != null) rank = rankValue.ToString();
+                }
+
+                if (string.IsNullOrWhiteSpace(serialNo) || string.IsNullOrWhiteSpace(ymmddn))
+                    throw new Exception("Serial No or YMMDDN is empty.");
+
+                string payload = " ";
+                if (requestType == "CODE")
+                {
+                    if (printType.Equals("CODE", StringComparison.OrdinalIgnoreCase))
+                        payload = ymmddn + serialNo;
+                }
+                else if (requestType == printType &&
+                    parts.Length >= 3 &&
+                    direction == marking.Rotate &&
+                    position.Equals(marking.Type, StringComparison.OrdinalIgnoreCase))
+                {
+                    if (printType.IndexOf("Text1", StringComparison.OrdinalIgnoreCase) >= 0)
+                        payload = formOption.Parameters.Option.BarcodeRankPrint ? rank : serialNo;
+                    else if (printType.IndexOf("Text2", StringComparison.OrdinalIgnoreCase) >= 0)
+                        payload = ymmddn + Environment.NewLine + rank;
+                    else if (printType.IndexOf("Text3", StringComparison.OrdinalIgnoreCase) >= 0)
+                        payload = serialNo + Environment.NewLine + ymmddn + Environment.NewLine + rank;
+                }
+                PrinterSendData(payload);
+            }
+            catch (Exception ex) { WriteLogPC(LogType.Main, "Printer_Handle", ex.Message); }
+        }
+
         public void PrinterStop()
         {
-            Printerstream?.Close();
-            Printerclient?.Close();
-            Printerlistener?.Stop();
-            WriteLogPC(LogType.Main, "Printer", $"Server stopped.");
-            
+            PrinterStop(true);
         }
+
+        private void PrinterStop(bool writeLog)
+        {
+            try { if (PrinterSerialPort != null) { PrinterSerialPort.DataReceived -= PrinterSerialPort_DataReceived; if (PrinterSerialPort.IsOpen) PrinterSerialPort.Close(); PrinterSerialPort.Dispose(); } } catch { }
+            PrinterSerialPort = null;
+            try { Printerstream?.Close(); } catch { }
+            try { Printerclient?.Close(); } catch { }
+            Printerstream = null;
+            Printerclient = null;
+            try { Printerlistener?.Stop(); } catch { }
+            Printerlistener = null;
+            SetPrinterConnectionStatus(false);
+            if (writeLog) WriteLogPC(LogType.Main, "Printer", "Printer disconnected.");
+        }
+
         private void IncreaseOneSerialNo()
         {
             //LOG

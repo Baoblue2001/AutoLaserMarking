@@ -15,7 +15,54 @@ namespace SLTtechSoft
         public Main()
         {
             InitializeComponent();
-          
+            InitializePrintScanDataTable();
+        }
+
+        /// <summary>
+        /// Creates the Print/Scan result columns at runtime.
+        /// The Designer currently creates the grid control but does not define its columns.
+        /// </summary>
+        private void InitializePrintScanDataTable()
+        {
+            if (dgvPrintScanDataTable == null) return;
+
+            dgvPrintScanDataTable.Columns.Clear();
+            dgvPrintScanDataTable.AutoGenerateColumns = false;
+            dgvPrintScanDataTable.AllowUserToAddRows = false;
+            dgvPrintScanDataTable.AllowUserToDeleteRows = false;
+            dgvPrintScanDataTable.ReadOnly = true;
+            dgvPrintScanDataTable.RowHeadersVisible = false;
+            dgvPrintScanDataTable.SelectionMode = DataGridViewSelectionMode.FullRowSelect;
+            dgvPrintScanDataTable.MultiSelect = false;
+            dgvPrintScanDataTable.AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.Fill;
+            dgvPrintScanDataTable.Columns.Add(new DataGridViewTextBoxColumn
+            {
+                Name = "colPcbNo",
+                HeaderText = "PCB No",
+                DataPropertyName = "PCBNo",
+                FillWeight = 18
+            });
+            dgvPrintScanDataTable.Columns.Add(new DataGridViewTextBoxColumn
+            {
+                Name = "colPrintData",
+                HeaderText = "Print Data",
+                DataPropertyName = "PrintData",
+                FillWeight = 28
+            });
+            dgvPrintScanDataTable.Columns.Add(new DataGridViewTextBoxColumn
+            {
+                Name = "colScanData",
+                HeaderText = "Scan Data",
+                DataPropertyName = "ScanData",
+                FillWeight = 28
+            });
+            dgvPrintScanDataTable.Columns.Add(new DataGridViewTextBoxColumn
+            {
+                Name = "colResult",
+                HeaderText = "Result",
+                DataPropertyName = "Result",
+                FillWeight = 12
+            });
         }
         public void InitializeUI(Form1 obj)
         {

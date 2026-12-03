@@ -3359,7 +3359,9 @@ namespace SLTtechSoft
                 {
                     if (!process.TryGetStringOutput("Scan_QR", out qr))
                         throw new InvalidOperationException("VisionMaster output Scan_QR was not found.");
-                    string expectedQr = MesDataInfomation?.Code ?? "";
+                    // The printer receives YMMDDN + the SerialNo configured in this Marking item.
+                    // MesDataInfomation.Code is a separate MES field and is not the printed QR payload.
+                    string expectedQr = (MesDataInfomation?.YMMDDN ?? "") + (marking.Content ?? "");
                     expected += expectedQr;
                     actual += qr ?? "";
                     ok &= AutoCompareScanText(expectedQr, qr);
@@ -3420,6 +3422,22 @@ namespace SLTtechSoft
             return string.Equals(Normalize(expected), Normalize(actual), StringComparison.Ordinal);
         }
 
+        private string AutoGetMarkingProductNo(int index)
+        {
+            if (formModel?.laserSettingLayout == null) return "";
+            string productNo = "";
+            Action read = () =>
+            {
+                formModel.laserSettingLayout.SaveCurrentSurfaceToMemory();
+                if (formModel.laserSettingLayout.markings != null &&
+                    index >= 0 && index < formModel.laserSettingLayout.markings.Count)
+                    productNo = formModel.laserSettingLayout.markings[index].Product ?? "";
+            };
+            try { if (InvokeRequired) Invoke(read); else read(); }
+            catch (Exception ex) { WriteLogPC(LogType.Main, "ProductNo", ex.Message); }
+            return productNo;
+        }
+
         private void AutoAddPrintScanRow(int index, string printData, string scanData, bool ok)
         {
             if (formMain?.dgvPrintScanDataTable == null) return;
@@ -3427,8 +3445,9 @@ namespace SLTtechSoft
             {
                 DataGridView grid = formMain.dgvPrintScanDataTable;
                 if (grid.Columns.Count < 4) return;
+                string productNo = AutoGetMarkingProductNo(index);
                 int row = grid.Rows.Add();
-                grid.Rows[row].Cells[0].Value = MesDataInfomation?.Code ?? "";
+                grid.Rows[row].Cells[0].Value = productNo;
                 grid.Rows[row].Cells[1].Value = printData;
                 grid.Rows[row].Cells[2].Value = scanData;
                 grid.Rows[row].Cells[3].Value = ok ? "OK" : "NG";

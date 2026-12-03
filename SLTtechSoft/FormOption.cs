@@ -3,6 +3,7 @@ using System;
 using System.IO;
 using System.Reflection;
 using System.Windows.Forms;
+using System.Drawing;
 
 namespace SLTtechSoft
 {
@@ -35,6 +36,7 @@ namespace SLTtechSoft
 
             InitialListControl();
             ReadParameter();
+            InitializePrinterModeControl();
 
         }
         private void InitialListControl()
@@ -206,7 +208,7 @@ namespace SLTtechSoft
                 cbbPrinterBaudrate.Text = parameter.Printer.BaudRate.ToString();
                 cbbPrinterDataBits.Text = parameter.Printer.DataBits.ToString();
                 cbbPrinterParity.Text = parameter.Printer.Parity;
-                cbbPrinterStopbits.Text = parameter.Printer.StopBits;
+                cbbPrinterStopbits.Text = parameter.Printer.StopBits;\n                if (cbbPrinterMode != null) cbbPrinterMode.SelectedIndex = parameter.Printer.ConnectionMode == PrinterConnectionMode.SerialPort ? 1 : 0;\n                UpdatePrinterModeControls();
 
                 txbScanner_HostIP.Text = parameter.Scanner.HostIP;
                 txbScanner_Port.Text = parameter.Scanner.Port.ToString();
@@ -436,7 +438,7 @@ namespace SLTtechSoft
                 parameter.MES.CheckCount = txbMES_CheckCount.Text;
                 parameter.MES.MesEnabel = cbMesEnable.Checked;
 
-                parameter.Printer.PortName = cbbPrinterPort.Text;
+                parameter.Printer.ConnectionMode = cbbPrinterMode != null && cbbPrinterMode.SelectedIndex == 1 ? PrinterConnectionMode.SerialPort : PrinterConnectionMode.TcpServer;\n                parameter.Printer.PortName = cbbPrinterPort.Text;
                 parameter.Printer.BaudRate = Convert.ToInt32(cbbPrinterBaudrate.Text);
                 parameter.Printer.DataBits = Convert.ToInt32(cbbPrinterDataBits.Text);
                 parameter.Printer.Parity = cbbPrinterParity.Text;
@@ -560,12 +562,27 @@ namespace SLTtechSoft
 
         private void btnPrinterConnect_Click(object sender, EventArgs e)
         {
-          
+            try
+            {
+                Parameter parameter = SaveAllParameter();
+                if (parameter == null) return;
+                Parameters.Printer.ConnectionMode = parameter.Printer.ConnectionMode;
+                Parameters.Printer.PortName = parameter.Printer.PortName;
+                Parameters.Printer.BaudRate = parameter.Printer.BaudRate;
+                Parameters.Printer.DataBits = parameter.Printer.DataBits;
+                Parameters.Printer.Parity = parameter.Printer.Parity;
+                Parameters.Printer.StopBits = parameter.Printer.StopBits;
+                _form1.PrinterConnect();
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show("Printer connect failed: " + ex.Message);
+            }
         }
 
         private void btnPrinterDisConnect_Click(object sender, EventArgs e)
         {
-            
+            if (_form1 != null) _form1.PrinterStop();
         }
 
         private void btnScannerConnect_Click(object sender, EventArgs e)

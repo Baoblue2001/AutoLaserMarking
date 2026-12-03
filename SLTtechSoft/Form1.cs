@@ -624,10 +624,20 @@ namespace SLTtechSoft
                 }
 
                 ReadDataPLC1();
+                if (_shutdownRequested) break;
+
                 AutoCheckFiducial();
+                if (_shutdownRequested) break;
+
                 AutoMarkingProcess();
+                if (_shutdownRequested) break;
+
                 AutoCheckCodeProcess();
+                if (_shutdownRequested) break;
+
                 AutoScanImage();
+                if (_shutdownRequested) break;
+
                 WriteDataPLC1();
             }
         }
@@ -1746,6 +1756,8 @@ namespace SLTtechSoft
             while (!_shutdownRequested)
             {
                 ProcessCam(0);
+                if (_shutdownRequested) break;
+
                 //ProcessCam(1);
                 //ProcessCam(2);
 

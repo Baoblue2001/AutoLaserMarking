@@ -3346,7 +3346,7 @@ namespace SLTtechSoft
                     markingIndex < 0 || markingIndex >= formModel.laserSettingLayout.markings.Count)
                     throw new InvalidOperationException("Current Marking index is invalid.");
 
-                LaserMarkingParameter marking = formModel.laserSettingLayout.markings[markingIndex];
+                LaserSettingLayout.MarkingItem marking = formModel.laserSettingLayout.markings[markingIndex];
                 string type = (marking.PrintType ?? "").Replace(" ", "").ToUpperInvariant();
                 bool needQr = type.Contains("QR") || type.Contains("CODE");
                 bool needText = type.Contains("TEXT");

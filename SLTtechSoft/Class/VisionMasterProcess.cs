@@ -687,18 +687,45 @@ namespace SLTtechSoft.Class
             return false;
         }
 
-        private bool TryGetStringOutput(string outputName, out string text)
+        public bool TryGetStringOutput(string outputName, out string text)
         {
             text = null;
-            try
-            {
-                object value = Procedure.ModuResult.GetOutputString(outputName);
-                return TryExtractString(value, out text, 0);
-            }
-            catch
-            {
+            if (_disposed || Procedure == null || string.IsNullOrWhiteSpace(outputName))
                 return false;
+            if (TryReadStringOutputFromObject(Procedure.ModuResult, outputName, out text))
+                return true;
+            object[] modules = ToObjectArray(EnumerateProcedureModules());
+            for (int i = modules.Length - 1; i >= 0; i--)
+            {
+                object module = modules[i];
+                if (module == null) continue;
+                object moduleResult = GetPropertyValue(module, "ModuResult");
+                if (TryReadStringOutputFromObject(moduleResult, outputName, out text))
+                    return true;
             }
+            return false;
+        }
+
+        private bool TryReadStringOutputFromObject(object resultObject, string outputName, out string text)
+        {
+            text = null;
+            if (resultObject == null) return false;
+            object value = GetPropertyOrFieldValue(resultObject, outputName);
+            if (value != null && TryExtractString(value, out text, 0) && !string.IsNullOrWhiteSpace(text))
+                return true;
+            foreach (string methodName in new[] { "GetOutputString", "GetOutputText" })
+            {
+                try
+                {
+                    MethodInfo method = resultObject.GetType().GetMethod(methodName, new[] { typeof(string) });
+                    if (method == null) continue;
+                    value = method.Invoke(resultObject, new object[] { outputName });
+                    if (value != null && TryExtractString(value, out text, 0) && !string.IsNullOrWhiteSpace(text))
+                        return true;
+                }
+                catch { }
+            }
+            return false;
         }
 
         private Bitmap TryGetOutputImage(string outputName)

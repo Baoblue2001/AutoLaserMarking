@@ -3178,6 +3178,7 @@ namespace SLTtechSoft
         private string _autoCodeActualScan = "";
         private string _autoCodeLastQr = "";
         private Task<bool> _autoCodeMesSendTask;
+        private bool _autoCodeAllOk = true;
 
         private void AutoCheckCodeProcess()
         {
@@ -3215,6 +3216,7 @@ namespace SLTtechSoft
                     }
                     _autoCodeIndex = 0;
                     _autoCodeLastQr = "";
+                    _autoCodeAllOk = true;
                     PLC.Write.AutoBits[PlcDic.CheckCodeOneDone] = false;
                     PLC.Write.AutoBits[PlcDic.CheckCodeALLDone] = false;
                     PLC.Write.AutoBits[PlcDic.Result_Code_Exists] = false;
@@ -3267,6 +3269,7 @@ namespace SLTtechSoft
                     if (Interlocked.CompareExchange(ref _autoCodeCaptureDone, 0, 1) == 1)
                     {
                         PLC.Write.AutoBits[PlcDic.CheckCodeOneDone] = true;
+                        if (!_autoCodeCaptureOk) _autoCodeAllOk = false;
                         AutoAddPrintScanRow(_autoCodeIndex, _autoCodeExpectedPrint,
                             _autoCodeActualScan, _autoCodeCaptureOk);
                         if (!string.IsNullOrWhiteSpace(_autoCodeScanQr))
@@ -3301,7 +3304,7 @@ namespace SLTtechSoft
                     }
                     else
                     {
-                        PLC.Write.AutoBits[PlcDic.Result_Code_Exists] = !string.IsNullOrWhiteSpace(_autoCodeLastQr);
+                        PLC.Write.AutoBits[PlcDic.Result_Code_Exists] = _autoCodeAllOk && !string.IsNullOrWhiteSpace(_autoCodeLastQr);
                         PLC.Write.AutoBits[PlcDic.CheckCodeALLDone] = true;
                         _autoCheckCodeState = 60;
                     }
@@ -3318,7 +3321,7 @@ namespace SLTtechSoft
                         AutoCheckCodeFail("MES did not acknowledge Scan Data. " + (MES.ExceptionCode ?? ""));
                         return;
                     }
-                    PLC.Write.AutoBits[PlcDic.Result_Code_Exists] = true;
+                    PLC.Write.AutoBits[PlcDic.Result_Code_Exists] = _autoCodeAllOk;
                     PLC.Write.AutoBits[PlcDic.CheckCodeALLDone] = true;
                     _autoCheckCodeState = 60;
                     WriteLogPC(LogType.Mes, "MES", "Scan Data acknowledged. QR=" + _autoCodeLastQr);
@@ -3438,8 +3441,9 @@ namespace SLTtechSoft
             Interlocked.Exchange(ref _autoCodeCapturePending, 0);
             PLC.Write.AutoBits[PlcDic.WriteDataToPlcDone] = false;
             PLC.Write.AutoBits[PlcDic.CheckCodeOneDone] = false;
-            PLC.Write.AutoBits[PlcDic.CheckCodeALLDone] = false;
+            PLC.Write.AutoBits[PlcDic.CheckCodeALLDone] = true; // Finish handshake with NG status.
             PLC.Write.AutoBits[PlcDic.Result_Code_Exists] = false;
+            PLC.Write.AutoBits[PlcDic.CheckCodeOneDone] = true;
             _autoCheckCodeState = 99;
             WriteLogPC(LogType.Main, "Check Code NG", message);
         }

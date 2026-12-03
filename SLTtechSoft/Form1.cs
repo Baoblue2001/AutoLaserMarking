@@ -3654,6 +3654,7 @@ namespace SLTtechSoft
         private DateTime _autoPrinterWaitStarted;
         private int _autoMarkingCount;
         private bool AutoMarkingMesReady;
+        private LaserSettingLayout.LaserSurface _autoMesDataSurface = LaserSettingLayout.LaserSurface.Top;
         private bool _autoMarkingErrorLogged;
 
         private void AutoMarkingProcess()
@@ -3687,10 +3688,14 @@ namespace SLTtechSoft
                         AutoFailMarkingProcess("Could not select the requested TOP/BOTTOM surface.");
                         return;
                     }
-                    if (!AutoMarkingMesReady)
+                    // Reuse the MES serial block when processing the opposite PCB face.
+                    // Starting another cycle on the same face means a new PCB and requests fresh MES data.
+                    if (!AutoMarkingMesReady || _autoMarkingSurface == _autoMesDataSurface)
                     {
+                        AutoMarkingMesReady = false;
                         if (!AutoPrepareMesData()) return;
                         AutoMarkingMesReady = true;
+                        _autoMesDataSurface = _autoMarkingSurface;
                     }
                     AutoMarkingProcessIndex = 5;
                     break;
@@ -4062,7 +4067,9 @@ namespace SLTtechSoft
             IndexPatternAuto = 0;
             _autoMarkingCount = 0;
             _autoMesRequestTask = null;
-            AutoMarkingMesReady = false;
+            // Keep the MES block after the first face; release it after the opposite face.
+            if (hadActiveState && _autoMarkingSurface != _autoMesDataSurface)
+                AutoMarkingMesReady = false;
             if (hadActiveState)
                 WriteLogPC(LogType.Main, "Auto Marking", reason);
         }

@@ -2348,7 +2348,7 @@ namespace SLTtechSoft
                     position.Equals(marking.Type, StringComparison.OrdinalIgnoreCase))
                 {
                     if (printType.IndexOf("Text1", StringComparison.OrdinalIgnoreCase) >= 0)
-                        payload = formOption.Parameters.Option.BarcodeRankPrint ? rank : serialNo;
+                        payload = serialNo;
                     else if (printType.IndexOf("Text2", StringComparison.OrdinalIgnoreCase) >= 0)
                         payload = ymmddn + Environment.NewLine + rank;
                     else if (printType.IndexOf("Text3", StringComparison.OrdinalIgnoreCase) >= 0)

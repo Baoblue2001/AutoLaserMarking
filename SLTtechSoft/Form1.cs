@@ -2305,36 +2305,34 @@ namespace SLTtechSoft
         {
             try
             {
-                if (IndexPatternAuto < 0 || formModel == null ||
-                    formModel.laserSettingLayout == null ||
-                    IndexPatternAuto >= formModel.laserSettingLayout.markings.Count)
-                {
-                    PrinterSendData(" ");
-                    return;
-                }
-
                 string[] parts = PrinterReceived.Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries);
                 if (parts.Length == 0) return;
                 string requestType = parts[0].ToUpperInvariant();
                 string direction = parts.Length > 1 ? parts[1] : "";
                 string position = parts.Length > 2 ? parts[2].ToUpperInvariant() : "";
 
-                var marking = formModel.laserSettingLayout.markings[IndexPatternAuto];
-                string printType = marking.PrintType ?? "";
-                string serialNo = marking.Content ?? "";
-                string ymmddn = formMain.txtYMMDDN.Text ?? "";
-                string rank = formMain.txtRank.Text ?? "";
+                string productNo, serialNo, rank, error;
+                if (!AutoTryGetProductPrintData(IndexPatternAuto, _autoMarkingSurface,
+                    out productNo, out serialNo, out rank, out error))
+                    throw new InvalidOperationException(error);
 
-                if (formOption.Parameters.MES.MesEnabel &&
-                    MesDataInfomation.Rank != null && RankIndex >= 0 &&
-                    RankIndex < formMain.dgvRank.Rows.Count)
+                LaserSettingLayout.MarkingItem marking = null;
+                Action readMarking = () =>
                 {
-                    object rankValue = formMain.dgvRank.Rows[RankIndex].Cells[0].Value;
-                    if (rankValue != null) rank = rankValue.ToString();
-                }
+                    formModel.laserSettingLayout.SwitchSurface(_autoMarkingSurface);
+                    formModel.laserSettingLayout.SaveCurrentSurfaceToMemory();
+                    if (IndexPatternAuto >= 0 && IndexPatternAuto < formModel.laserSettingLayout.markings.Count)
+                        marking = formModel.laserSettingLayout.markings[IndexPatternAuto];
+                };
+                if (InvokeRequired) Invoke(readMarking); else readMarking();
+                if (marking == null) throw new InvalidOperationException("Current Marking item was not found.");
 
+                string printType = marking.PrintType ?? "";
+                string ymmddn = MesDataInfomation != null
+                    ? (MesDataInfomation.YMMDDN ?? "")
+                    : (formMain != null ? formMain.txtYMMDDN.Text : "");
                 if (string.IsNullOrWhiteSpace(serialNo) || string.IsNullOrWhiteSpace(ymmddn))
-                    throw new Exception("Serial No or YMMDDN is empty.");
+                    throw new InvalidOperationException("Product Serial No or YMMDDN is empty.");
 
                 string payload = " ";
                 if (requestType == "CODE")
@@ -2342,8 +2340,7 @@ namespace SLTtechSoft
                     if (printType.Equals("CODE", StringComparison.OrdinalIgnoreCase))
                         payload = ymmddn + serialNo;
                 }
-                else if (requestType == printType &&
-                    parts.Length >= 3 &&
+                else if (requestType == printType && parts.Length >= 3 &&
                     direction == marking.Rotate &&
                     position.Equals(marking.Type, StringComparison.OrdinalIgnoreCase))
                 {
@@ -2354,9 +2351,16 @@ namespace SLTtechSoft
                     else if (printType.IndexOf("Text3", StringComparison.OrdinalIgnoreCase) >= 0)
                         payload = serialNo + Environment.NewLine + ymmddn + Environment.NewLine + rank;
                 }
+
+                WriteLogPC(LogType.Main, "Printer",
+                    "ProductNo=" + productNo + ", SN=" + serialNo + ", Request=" + requestType);
                 PrinterSendData(payload);
             }
-            catch (Exception ex) { WriteLogPC(LogType.Main, "Printer_Handle", ex.Message); }
+            catch (Exception ex)
+            {
+                WriteLogPC(LogType.Main, "Printer_Handle", ex.Message);
+                PrinterSendData(" ");
+            }
         }
 
         public void PrinterStop()
@@ -2779,6 +2783,66 @@ namespace SLTtechSoft
             catch (OverflowException)
             {
                 error = "Resolved Serial Number exceeds the supported numeric range.";
+                return false;
+            }
+        }
+
+        /// <summary>
+        /// Resolves the serial/rank for a Marking item using its ProductNo.
+        /// ProductNo is the zero-based product index supplied by the Model.
+        /// This resolver is shared by Printer and Check Code so TOP/BOT use the same serial.
+        /// </summary>
+        private bool AutoTryGetProductPrintData(int markingIndex, LaserSettingLayout.LaserSurface surface,
+            out string productNo, out string serialNo, out string rank, out string error)
+        {
+            productNo = "";
+            serialNo = "";
+            rank = "";
+            error = "";
+
+            if (formModel == null || formModel.laserSettingLayout == null)
+            {
+                error = "Laser Setting Model is not initialized.";
+                return false;
+            }
+
+            try
+            {
+                Action read = () =>
+                {
+                    formModel.laserSettingLayout.SwitchSurface(surface);
+                    formModel.laserSettingLayout.SaveCurrentSurfaceToMemory();
+                    if (formModel.laserSettingLayout.markings == null ||
+                        markingIndex < 0 || markingIndex >= formModel.laserSettingLayout.markings.Count)
+                        throw new InvalidOperationException("Marking index is outside the active surface list.");
+                    productNo = formModel.laserSettingLayout.markings[markingIndex].Product ?? "";
+                };
+                if (InvokeRequired) Invoke(read); else read();
+
+                string startSerial = MesDataInfomation != null
+                    ? MesDataInfomation.SerialNo
+                    : (formMain != null ? formMain.txtSerialNo.Text.Trim() : "");
+                int arrayCount = MesDataInfomation != null ? MesDataInfomation.Array : 0;
+                if (arrayCount <= 0 && formMain != null)
+                    int.TryParse(formMain.txtArrayCount.Text, out arrayCount);
+
+                if (!AutoTryGetSerialNumber(startSerial, productNo, arrayCount,
+                    out serialNo, out error))
+                    return false;
+
+                int productIndex;
+                if (int.TryParse(productNo, out productIndex) &&
+                    MesDataInfomation != null && MesDataInfomation.Rank != null &&
+                    productIndex >= 0 && productIndex < MesDataInfomation.Rank.Length)
+                    rank = MesDataInfomation.Rank[productIndex] ?? "";
+
+                if (string.IsNullOrWhiteSpace(rank) && formMain != null)
+                    rank = formMain.txtRank.Text ?? "";
+                return true;
+            }
+            catch (Exception ex)
+            {
+                error = "Could not resolve ProductNo print data: " + ex.Message;
                 return false;
             }
         }
@@ -3453,9 +3517,12 @@ namespace SLTtechSoft
                 {
                     if (!process.TryGetStringOutput("Scan_QR", out qr))
                         throw new InvalidOperationException("VisionMaster output Scan_QR was not found.");
-                    // The printer receives YMMDDN + the SerialNo configured in this Marking item.
-                    // MesDataInfomation.Code is a separate MES field and is not the printed QR payload.
-                    string expectedQr = (MesDataInfomation?.YMMDDN ?? "") + (marking.Content ?? "");
+                    // Resolve the same ProductNo-based SN used by the printer.
+                    string productNo, productSerial, productRank, serialError;
+                    if (!AutoTryGetProductPrintData(markingIndex, _autoCodeSurface,
+                        out productNo, out productSerial, out productRank, out serialError))
+                        throw new InvalidOperationException(serialError);
+                    string expectedQr = (MesDataInfomation?.YMMDDN ?? "") + productSerial;
                     expected += expectedQr;
                     actual += qr ?? "";
                     ok &= AutoCompareScanText(expectedQr, qr);
@@ -3495,14 +3562,16 @@ namespace SLTtechSoft
         // MES protocol values: Value2=2-line text, Value3=1-line text, Value4=3-line text.
         private string AutoGetExpectedTextForPrintType(string printType)
         {
-            if (MesDataInfomation == null) return "";
-            string serial = MesDataInfomation.SerialNo ?? "";
-            string date = MesDataInfomation.YMMDDN ?? "";
-            string rank = "";
-            if (MesDataInfomation.Rank != null && MesDataInfomation.Rank.Length > 0)
-                rank = MesDataInfomation.Rank[Math.Max(0, Math.Min(RankIndex, MesDataInfomation.Rank.Length - 1))] ?? "";
+            string productNo, serial, rank, error;
+            if (!AutoTryGetProductPrintData(_autoCodeIndex, _autoCodeSurface,
+                out productNo, out serial, out rank, out error))
+            {
+                WriteLogPC(LogType.Vision, "Check Code", error);
+                return "";
+            }
 
-            if (printType.Contains("TEXT2")) return date + Environment.NewLine + serial;
+            string date = MesDataInfomation?.YMMDDN ?? "";
+            if (printType.Contains("TEXT2")) return date + Environment.NewLine + rank;
             if (printType.Contains("TEXT3")) return serial + Environment.NewLine + date + Environment.NewLine + rank;
             if (printType.Contains("TEXT1")) return serial;
             return "";
@@ -3741,8 +3810,6 @@ namespace SLTtechSoft
                 case 30:
                     PLC.Write.AutoBits[PlcDic.MarkingStart] = false;
                     PLC.Write.AutoBits[PlcDic.WriteDataToPlcDone] = false;
-                    // One serial number belongs to one completed product/cycle, not each text request.
-                    IncreaseOneSerialNo();
                     PLC.Write.AutoBits[PlcDic.MarkingComplete] = true;
                     AutoMarkingProcessIndex = 35;
                     WriteLogPC(LogType.Main, "Auto Marking", "All Marking items completed.");

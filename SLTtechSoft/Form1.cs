@@ -2259,7 +2259,7 @@ namespace SLTtechSoft
                         throw new Exception("Serial No or YMMDDN is Empty");
                     string DataEmpty = " ";
                     string DataCodeEmpty = " ";
-                    string CodeSend = CurrentYMMDDN + CurrentSerialNo+ CurrentRank;
+                    string CodeSend = CurrentYMMDDN + CurrentSerialNo;
 
                     string TextSend = CurrentSerialNo + Environment.NewLine + CurrentYMMDDN + Environment.NewLine + CurrentRank;
                     // Đoạn này sẽ kiểm tra xem là có phải dạng Text1, text 2, text 3 hay k

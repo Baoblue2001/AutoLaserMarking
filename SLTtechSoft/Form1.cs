@@ -2840,6 +2840,11 @@ namespace SLTtechSoft
         public int AutoFiducialVisionProcessIndex = 0;
         public double AutoFiducialTimeoutSeconds = 5.0;
         public PointF AutoFiducialOffset = PointF.Empty;
+        private PointF _autoFiducialOffsetTop = PointF.Empty;
+        private PointF _autoFiducialOffsetBottom = PointF.Empty;
+        private LaserSettingLayout.LaserSurface _autoFiducialSurface = LaserSettingLayout.LaserSurface.Top;
+        private LaserSettingLayout.LaserSurface _autoMarkingSurface = LaserSettingLayout.LaserSurface.Top;
+        private LaserSettingLayout.LaserSurface _autoCodeSurface = LaserSettingLayout.LaserSurface.Top;
         private int _autoFiducialState;
         private bool _autoFiducialPreviousStart;
         private bool _autoFiducialOwnsCamera;
@@ -2864,8 +2869,7 @@ namespace SLTtechSoft
             if (IsTestNoPLC || MachineMode != ModeMachine.Auto ||
                 PLCDevice == null || PLCDevice[0] == null || !PLCDevice[0].IsConnected)
             {
-                _autoFiducialState=0;
-                _autoFiducialPreviousStart = false;
+                AutoResetFiducialProcess();
                 return;
             }    
                 
@@ -2879,6 +2883,14 @@ namespace SLTtechSoft
                 case 0:
                     if (!startRising || !PLC.Read.AutoBits[PlcDic.Require_CheckFiducial])
                         return;
+                    if (IndexProcessAutoScan != 0 || AutoMarkingProcessIndex != 0 ||
+                        _autoCheckCodeState != 0) return;
+                    _autoFiducialSurface = AutoGetRequestedSurface();
+                    if (!AutoSelectSurface(_autoFiducialSurface))
+                    {
+                        AutoFailFiducial("Could not select the requested TOP/BOTTOM surface.");
+                        return;
+                    }
                     AutoBeginFiducialCapture();
                     break;
 
@@ -2917,6 +2929,10 @@ namespace SLTtechSoft
                                 _autoFiducialResults, 0d, out offset, out maxResidual, out error))
                             {
                                 AutoFiducialOffset = offset;
+                                if (_autoFiducialSurface == LaserSettingLayout.LaserSurface.Top)
+                                    _autoFiducialOffsetTop = offset;
+                                else
+                                    _autoFiducialOffsetBottom = offset;
                                 PLC.Write.AutoBits[PlcDic.ResultFace_Corrrect] = true;
                                 PLC.Write.AutoBits[PlcDic.CheckFiducialALLDone] = true;
                                 WriteLogPC(LogType.Vision, "Auto Fiducial",
@@ -2955,6 +2971,11 @@ namespace SLTtechSoft
 
         private void AutoBeginFiducialCapture()
         {
+            if (!AutoSelectSurface(_autoFiducialSurface))
+            {
+                AutoFailFiducial("Could not restore the selected surface for Fiducial.");
+                return;
+            }
             if (_VisionSystem == null || _VisionSystem.Length == 0 ||
                 _VisionSystem[0] == null || _VisionSystem[0].CAM == null ||
                 !_VisionSystem[0].CAM.IsOpen)
@@ -3048,8 +3069,12 @@ namespace SLTtechSoft
                 int localId = -1;
                 int localCount = 0;
                 PointF localMachine = PointF.Empty;
-                Func<bool> read = () => formModel.laserSettingLayout.TryGetAutoFiducialMachinePosition(
-                    index, out localId, out localMachine, out localCount);
+                Func<bool> read = () =>
+                {
+                    formModel.laserSettingLayout.SwitchSurface(_autoFiducialSurface);
+                    return formModel.laserSettingLayout.TryGetAutoFiducialMachinePosition(
+                        index, out localId, out localMachine, out localCount);
+                };
 
                 bool valid = InvokeRequired ? (bool)Invoke(read) : read();
                 fiducialId = localId;
@@ -3096,10 +3121,14 @@ namespace SLTtechSoft
 
             PointF actualMachine = PointF.Empty;
             PointF convertedMachine = PointF.Empty;
-            Func<bool> convert = () => formModel.laserSettingLayout.TryConvertAutoFramePixelToMachine(
-                _autoFiducialServoX, _autoFiducialServoY,
-                process.LastInputWidth, process.LastInputHeight,
-                pixel.X, pixel.Y, out convertedMachine);
+            Func<bool> convert = () =>
+            {
+                formModel.laserSettingLayout.SwitchSurface(_autoFiducialSurface);
+                return formModel.laserSettingLayout.TryConvertAutoFramePixelToMachine(
+                    _autoFiducialServoX, _autoFiducialServoY,
+                    process.LastInputWidth, process.LastInputHeight,
+                    pixel.X, pixel.Y, out convertedMachine);
+            };
 
             bool converted;
             try
@@ -3186,7 +3215,10 @@ namespace SLTtechSoft
         {
             if (IsTestNoPLC || MachineMode != ModeMachine.Auto ||
                 PLCDevice == null || PLCDevice[0] == null || !PLCDevice[0].IsConnected)
+            {
+                AutoResetCheckCodeProcess();
                 return;
+            }
 
             bool require = PLC.Read.AutoBits[PlcDic.Require_CheckCode];
             bool start = PLC.Read.AutoBits[PlcDic.StartCheckCode];
@@ -3211,6 +3243,14 @@ namespace SLTtechSoft
             switch (_autoCheckCodeState)
             {
                 case 0:
+                    if (IndexProcessAutoScan != 0 || AutoMarkingProcessIndex != 0 ||
+                        _autoFiducialState != 0) return;
+                    _autoCodeSurface = AutoGetRequestedSurface();
+                    if (!AutoSelectSurface(_autoCodeSurface))
+                    {
+                        AutoCheckCodeFail("Could not select the requested TOP/BOTTOM surface.");
+                        return;
+                    }
                     if (!AutoTryGetMarkingCount(out _autoCodeCount) || _autoCodeCount <= 0)
                     {
                         AutoCheckCodeFail("Could not read Marking positions for Check Code.");
@@ -3231,12 +3271,19 @@ namespace SLTtechSoft
                         _autoCheckCodeState = 50;
                         break;
                     }
+                    if (!AutoSelectSurface(_autoCodeSurface))
+                    {
+                        AutoCheckCodeFail("Could not restore the selected surface for Check Code.");
+                        return;
+                    }
                     if (!AutoTryGetMarkingTeachPoint(_autoCodeIndex, out PointF teach, out string error))
                     {
                         AutoCheckCodeFail(error);
                         return;
                     }
-                    PointF corrected = AutoApplyFiducialOffsetXY(teach, AutoFiducialOffset);
+                    PointF codeOffset = _autoCodeSurface == LaserSettingLayout.LaserSurface.Top
+                        ? _autoFiducialOffsetTop : _autoFiducialOffsetBottom;
+                    PointF corrected = AutoApplyFiducialOffsetXY(teach, codeOffset);
                     try
                     {
                         if (!AutoWriteCodeCoordinates(corrected))
@@ -3484,7 +3531,10 @@ namespace SLTtechSoft
         {
             if (IsTestNoPLC || MachineMode != ModeMachine.Auto ||
                 PLCDevice == null || PLCDevice[0] == null || !PLCDevice[0].IsConnected)
+            {
+                AutoResetMarkingProcess("Machine is not in Auto mode.");
                 return;
+            }
 
             bool start = PLC.Read.AutoBits[PlcDic.StartMarkingProcess];
 
@@ -3499,6 +3549,14 @@ namespace SLTtechSoft
             {
                 case 0:
                     if (!start) return;
+                    if (IndexProcessAutoScan != 0 || _autoFiducialState != 0 ||
+                        _autoCheckCodeState != 0) return;
+                    _autoMarkingSurface = AutoGetRequestedSurface();
+                    if (!AutoSelectSurface(_autoMarkingSurface))
+                    {
+                        AutoFailMarkingProcess("Could not select the requested TOP/BOTTOM surface.");
+                        return;
+                    }
                     if (!AutoMarkingMesReady)
                     {
                         if (!AutoPrepareMesData()) return;
@@ -3544,6 +3602,11 @@ namespace SLTtechSoft
 
                     PointF teachPosition;
                     string coordinateError;
+                    if (!AutoSelectSurface(_autoMarkingSurface))
+                    {
+                        AutoFailMarkingProcess("Could not restore the selected surface for Marking.");
+                        return;
+                    }
                     if (!AutoTryGetMarkingTeachPoint(IndexPatternAuto, out teachPosition, out coordinateError))
                     {
                         AutoFailMarkingProcess(coordinateError);
@@ -3551,7 +3614,9 @@ namespace SLTtechSoft
                     }
 
                     // Apply the translation calculated by the Fiducial process.
-                    PointF correctedPosition = AutoApplyFiducialOffsetXY(teachPosition, AutoFiducialOffset);
+                    PointF markingOffset = _autoMarkingSurface == LaserSettingLayout.LaserSurface.Top
+                        ? _autoFiducialOffsetTop : _autoFiducialOffsetBottom;
+                    PointF correctedPosition = AutoApplyFiducialOffsetXY(teachPosition, markingOffset);
                     if (!AutoWriteMarkingCoordinates(correctedPosition))
                     {
                         AutoFailMarkingProcess("Marking coordinate is outside the supported PLC integer range.");
@@ -3762,6 +3827,29 @@ namespace SLTtechSoft
         }
 
 
+        private LaserSettingLayout.LaserSurface AutoGetRequestedSurface()
+        {
+            return PLC.Read.AutoBits[PlcDic.CheckBottom]
+                ? LaserSettingLayout.LaserSurface.Bot
+                : LaserSettingLayout.LaserSurface.Top;
+        }
+
+        private bool AutoSelectSurface(LaserSettingLayout.LaserSurface surface)
+        {
+            if (formModel == null || formModel.laserSettingLayout == null) return false;
+            try
+            {
+                Action select = () => formModel.laserSettingLayout.SwitchSurface(surface);
+                if (InvokeRequired) Invoke(select); else select();
+                return true;
+            }
+            catch (Exception ex)
+            {
+                WriteLogPC(LogType.Main, "Auto Surface", ex.Message);
+                return false;
+            }
+        }
+
         private bool AutoTryGetMarkingCount(out int count)
         {
             count = 0;
@@ -3770,6 +3858,9 @@ namespace SLTtechSoft
             {
                 Func<int> read = () =>
                 {
+                    LaserSettingLayout.LaserSurface surface =
+                        _autoCheckCodeState == 0 ? _autoCodeSurface : _autoMarkingSurface;
+                    formModel.laserSettingLayout.SwitchSurface(surface);
                     formModel.laserSettingLayout.SaveCurrentSurfaceToMemory();
                     return formModel.laserSettingLayout.markings == null
                         ? 0 : formModel.laserSettingLayout.markings.Count;
@@ -3797,7 +3888,13 @@ namespace SLTtechSoft
             try
             {
                 PointF local = PointF.Empty;
-                Func<bool> read = () => formModel.laserSettingLayout.TryGetAutoMarkingMachinePosition(index, out local);
+                Func<bool> read = () =>
+                {
+                    LaserSettingLayout.LaserSurface surface =
+                        _autoCheckCodeState != 0 ? _autoCodeSurface : _autoMarkingSurface;
+                    formModel.laserSettingLayout.SwitchSurface(surface);
+                    return formModel.laserSettingLayout.TryGetAutoMarkingMachinePosition(index, out local);
+                };
                 bool valid = InvokeRequired ? (bool)Invoke(read) : read();
                 position = local;
                 if (!valid) error = "Could not read machine coordinates for Marking index " + index + ".";
@@ -3838,10 +3935,56 @@ namespace SLTtechSoft
             _autoMarkingCount = 0;
             _autoMesRequestTask = null;
             AutoMarkingMesReady = false;
-            AutoFiducialOffset = PointF.Empty;
             WriteLogPC(LogType.Main, "Auto Marking", reason);
         }
 
+
+        private void AutoResetCheckCodeProcess()
+        {
+            _autoCheckCodeState = 0;
+            _autoCodeIndex = 0;
+            _autoCodeCount = 0;
+            _autoCodeLastQr = "";
+            _autoCodeScanQr = "";
+            _autoCodeExpectedPrint = "";
+            _autoCodeActualScan = "";
+            _autoCodeMesSendTask = null;
+            _autoCodeAllOk = true;
+            Interlocked.Exchange(ref _autoCodeCapturePending, 0);
+            Interlocked.Exchange(ref _autoCodeCaptureDone, 0);
+            try
+            {
+                PLC.Write.AutoBits[PlcDic.CheckCodeOneDone] = false;
+                PLC.Write.AutoBits[PlcDic.CheckCodeALLDone] = false;
+                PLC.Write.AutoBits[PlcDic.Result_Code_Exists] = false;
+                PLC.Write.AutoBits[PlcDic.WriteDataToPlcDone] = false;
+            }
+            catch { }
+        }
+
+        private void AutoResetFiducialProcess()
+        {
+            _autoFiducialState = 0;
+            _autoFiducialPreviousStart = false;
+            _autoFiducialIndex = 0;
+            _autoFiducialCount = 0;
+            _autoFiducialResults.Clear();
+            _autoFiducialFailed = false;
+            _autoFiducialOwnsCamera = false;
+            if (_VisionSystem != null && _VisionSystem.Length > 0 && _VisionSystem[0] != null)
+            {
+                _VisionSystem[0].TriggerOne = false;
+                _VisionSystem[0].FinishTrigger = false;
+                _VisionSystem[0].TriggerIndex = _autoFiducialPreviousVisionIndex;
+            }
+            try
+            {
+                PLC.Write.AutoBits[PlcDic.CheckFiducialOneDone] = false;
+                PLC.Write.AutoBits[PlcDic.CheckFiducialALLDone] = false;
+                PLC.Write.AutoBits[PlcDic.ResultFace_Corrrect] = false;
+            }
+            catch { }
+        }
 
         #endregion AUTO LASER MARKING - SHARED CORE
 

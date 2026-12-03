@@ -490,6 +490,7 @@ namespace SLTtechSoft
             PLC.Read.AutoBits.Add(PlcDic.StartCheckCode);
             PLC.Read.AutoBits.Add(PlcDic.ScanImageTop);
             PLC.Read.AutoBits.Add(PlcDic.ScanImageBottom);
+            PLC.Read.AutoBits.Add(PlcDic.CheckBottom);
 
             PLC.Read.WordUshorts.Add(PlcDic.ModelNo);
             PLC.Read.WordIntegers.Add(PlcDic.CurentPosX);
@@ -578,6 +579,7 @@ namespace SLTtechSoft
                     PLC.Read.AutoBits[PlcDic.MarkingOneDone] = D7000[6];
                     PLC.Read.AutoBits[PlcDic.ScanImageTop] = D7000[7];
                     PLC.Read.AutoBits[PlcDic.ScanImageBottom] = D7000[8];
+                    PLC.Read.AutoBits[PlcDic.CheckBottom] = D7000[9];
                     PLC.Read.AutoBits[PlcDic.LightOn[0]]  = D7000[13];
                     PLC.Read.AutoBits[PlcDic.Require_CheckFiducial] = D7000[14];
                     PLC.Read.AutoBits[PlcDic.StartCheckFiducial] = D7000[15];

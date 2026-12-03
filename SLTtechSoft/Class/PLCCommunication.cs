@@ -37,6 +37,7 @@ namespace SLTtechSoft
         public static string StartCheckCode = "StartCheckCode";
         public static string ScanImageTop = "ScanImageTop";
         public static string ScanImageBottom = "ScanImageBottom";
+        public static string CheckBottom = "CheckBottom";
         /// <summary>
         /// WORD 
         /// </summary>

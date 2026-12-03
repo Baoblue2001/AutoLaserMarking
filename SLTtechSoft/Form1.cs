@@ -347,7 +347,9 @@ namespace SLTtechSoft
         {
             if (_closingConfirmed) return;
 
-            DialogResult result = System.Windows.Forms.MessageBox.Show("Do you want close this application", "Close", MessageBoxButtons.YesNo, MessageBoxIcon.Question);
+            DialogResult result = System.Windows.Forms.MessageBox.Show(
+                "Do you want close this application?", "Close",
+                MessageBoxButtons.YesNo, MessageBoxIcon.Question);
             if (result != DialogResult.Yes)
             {
                 e.Cancel = true;
@@ -355,21 +357,66 @@ namespace SLTtechSoft
             }
 
             _closingConfirmed = true;
+            WriteLogPC(LogType.Main, "Shutdown", "Begin application shutdown.");
+
+            // Stop new UI/timer work before asking background workers to leave their loops.
             _shutdownRequested = true;
             MachineMode = ModeMachine.Manual;
             try { timer1.Enabled = false; } catch { }
-            try { formIO.timer1.Enabled = false; } catch { }
+            try { if (formIO != null) formIO.timer1.Enabled = false; } catch { }
             IsLiveCam = new bool[NumberOfCamera];
             IsCamRunContinous = new bool[NumberOfCamera];
-            try { DisconnectPLC(0); } catch { }
-            try { formModel?.CloseProcedureEditorForShutdown(); } catch { }
-            try { formMain?.ReleaseVisionMasterBindings(); } catch { }
-            try { DestroyCamera(); } catch { }
+            lock (_laserSetupCaptureSync)
+            {
+                _pendingLaserSetupCapture = null;
+                _pendingLaserSetupCaptureCamera = -1;
+                _pendingLaserSetupCaptureAt = DateTime.MinValue;
+            }
+
+            // Never dispose Camera/VisionMaster while either worker can still be using it.
+            if (!StopWorkerThreads())
+            {
+                // A PLC read/write or camera SDK call may still be finishing. Cancel this close
+                // attempt and restore normal operation rather than disposing live resources.
+                _shutdownRequested = false;
+                _closingConfirmed = false;
+                try { timer1.Enabled = true; } catch { }
+                try { if (formIO != null) formIO.timer1.Enabled = IndexFormShowing == 2; } catch { }
+                e.Cancel = true;
+                WriteLogPC(LogType.Main, "Shutdown", "Shutdown cancelled: worker thread did not stop in time.");
+                System.Windows.Forms.MessageBox.Show(
+                    "The PLC or Camera worker is still running. The application was not closed to protect VisionMaster and Camera resources. Please wait a moment and close again.",
+                    "Shutdown", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                return;
+            }
+
+            WriteLogPC(LogType.Main, "Shutdown", "Worker threads stopped.");
+
+            try { DisconnectPLC(0); } catch (Exception ex) { WriteLogPC(LogType.PLC, "Shutdown", ex.Message); }
+            try { PrinterStop(false); } catch (Exception ex) { WriteLogPC(LogType.Main, "Shutdown Printer", ex.Message); }
+            try { ScannerDisconnect(); } catch (Exception ex) { WriteLogPC(LogType.Main, "Shutdown Scanner", ex.Message); }
+
+            // The editor may reference a runtime procedure. Release its bindings under the same
+            // runtime lock used by VisionRun before disposing any procedure.
+            try
+            {
+                RunWithVisionRuntimeLock(() => formModel?.CloseProcedureEditorForShutdown());
+                formMain?.ReleaseVisionMasterBindings();
+                DestroyCamera();
+                WriteLogPC(LogType.Vision, "Shutdown", "Camera and VisionMaster resources released.");
+            }
+            catch (Exception ex)
+            {
+                WriteLogPC(LogType.Vision, "Shutdown", "Vision cleanup error: " + ex);
+            }
+
+            try { formMain?.StopDashboardTimer(); } catch { }
             CloseEmbeddedForm(formIO);
             CloseEmbeddedForm(formOption);
             CloseEmbeddedForm(formModel);
             CloseEmbeddedForm(formMain);
             DisposeAllDevice();
+            WriteLogPC(LogType.Main, "Shutdown", "Application shutdown cleanup completed.");
         }
 
         private static void CloseEmbeddedForm(Form form)
@@ -378,11 +425,40 @@ namespace SLTtechSoft
             try { form.Hide(); } catch { }
             try { form.Dispose(); } catch { }
         }
-        private void StopWorkerThreads()
+        private bool StopWorkerThreads()
         {
             _shutdownRequested = true;
-            try { if (threadCam1 != null && threadCam1.IsAlive && Thread.CurrentThread != threadCam1) threadCam1.Join(2000); } catch { }
-            try { if (trd != null && trd.IsAlive && Thread.CurrentThread != trd) trd.Join(1000); } catch { }
+
+            bool cameraStopped = true;
+            bool plcStopped = true;
+
+            try
+            {
+                if (threadCam1 != null && threadCam1.IsAlive && Thread.CurrentThread != threadCam1)
+                    cameraStopped = threadCam1.Join(5000);
+            }
+            catch (Exception ex)
+            {
+                cameraStopped = false;
+                WriteLogPC(LogType.Vision, "Shutdown Camera Thread", ex.ToString());
+            }
+
+            try
+            {
+                if (trd != null && trd.IsAlive && Thread.CurrentThread != trd)
+                    plcStopped = trd.Join(5000);
+            }
+            catch (Exception ex)
+            {
+                plcStopped = false;
+                WriteLogPC(LogType.PLC, "Shutdown PLC Thread", ex.ToString());
+            }
+
+            WriteLogPC(LogType.Main, "Shutdown",
+                "CameraThread=" + (cameraStopped ? "Stopped" : "Timeout") +
+                ", PLCThread=" + (plcStopped ? "Stopped" : "Timeout"));
+
+            return cameraStopped && plcStopped;
         }
         public void RunWithVisionRuntimeLock(Action action)
         {
@@ -1490,7 +1566,23 @@ namespace SLTtechSoft
             return true;
         }
 
-        private void Camera_ImageReceived(object sender,CameraImageEventArgs e)
+        private void Camera_ImageReceived(object sender, CameraImageEventArgs e)
+        {
+            // Serialize camera callbacks with shutdown. A callback already in progress completes
+            // before DestroyCamera disposes the SDK camera; queued callbacks are ignored.
+            lock (_cameraCallbackSync)
+            {
+                if (_shutdownRequested)
+                {
+                    try { e?.Image?.Dispose(); } catch { }
+                    return;
+                }
+
+                Camera_ImageReceivedCore(sender, e);
+            }
+        }
+
+        private void Camera_ImageReceivedCore(object sender, CameraImageEventArgs e)
         {
             ICamera camera = sender as ICamera;
             if (camera == null) return;
@@ -1606,25 +1698,44 @@ namespace SLTtechSoft
         {
             if (_VisionSystem == null) return;
 
-            for (int i = 0; i < NumberOfCamera; i++)
+            // Detach first so the SDK cannot enqueue more managed callbacks during disposal.
+            for (int i = 0; i < NumberOfCamera && i < _VisionSystem.Length; i++)
             {
-                if (i >= _VisionSystem.Length || _VisionSystem[i] == null) continue;
+                ICamera camera = _VisionSystem[i]?.CAM;
+                if (camera == null) continue;
+                try { camera.ImageReceived -= Camera_ImageReceived; } catch { }
+                try { camera.Error -= Camera_Error; } catch { }
+            }
 
-                try { _VisionSystem[i].CAM?.Dispose(); } catch { }
-                _VisionSystem[i].CAM = null;
-
-                if (_VisionSystem[i].VisionProcesses != null)
+            // Lock order matches Camera_ImageReceived (callback lock -> Vision runtime lock).
+            // This waits for an in-flight callback and any active VisionMaster run to finish.
+            lock (_cameraCallbackSync)
+            {
+                lock (_visionRuntimeSync)
                 {
-                    for (int j = 0; j < _VisionSystem[i].VisionProcesses.Length; j++)
+                    for (int i = 0; i < NumberOfCamera && i < _VisionSystem.Length; i++)
                     {
-                        try { _VisionSystem[i].VisionProcesses[j]?.Dispose(); } catch { }
-                        _VisionSystem[i].VisionProcesses[j] = null;
-                    }
-                    _VisionSystem[i].VisionProcesses = null;
-                }
+                        if (_VisionSystem[i] == null) continue;
 
-                try { _VisionSystem[i].LastInputImage?.Dispose(); } catch { }
-                _VisionSystem[i].LastInputImage = null;
+                        try { _VisionSystem[i].CAM?.Dispose(); }
+                        catch (Exception ex) { WriteLogPC(LogType.Vision, "Dispose Camera", ex.ToString()); }
+                        _VisionSystem[i].CAM = null;
+
+                        if (_VisionSystem[i].VisionProcesses != null)
+                        {
+                            for (int j = 0; j < _VisionSystem[i].VisionProcesses.Length; j++)
+                            {
+                                try { _VisionSystem[i].VisionProcesses[j]?.Dispose(); }
+                                catch (Exception ex) { WriteLogPC(LogType.Vision, "Dispose VisionMaster", ex.ToString()); }
+                                _VisionSystem[i].VisionProcesses[j] = null;
+                            }
+                            _VisionSystem[i].VisionProcesses = null;
+                        }
+
+                        try { _VisionSystem[i].LastInputImage?.Dispose(); } catch { }
+                        _VisionSystem[i].LastInputImage = null;
+                    }
+                }
             }
         }
         /// <summary>
@@ -4261,6 +4372,7 @@ namespace SLTtechSoft
         private Thread trd;
         private Thread threadCam1;
         private readonly object _visionRuntimeSync = new object();
+        private readonly object _cameraCallbackSync = new object();
         private volatile bool _shutdownRequested = false;
         private bool _closingConfirmed = false;
         public WordConvert _WordConvert = new WordConvert();

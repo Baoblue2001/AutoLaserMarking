@@ -3357,7 +3357,9 @@ namespace SLTtechSoft
                 {
                     if (!process.TryGetStringOutput("Scan_QR", out qr))
                         throw new InvalidOperationException("VisionMaster output Scan_QR was not found.");
-                    string expectedQr = MesDataInfomation?.Code ?? "";
+                    // The printer receives YMMDDN + the SerialNo configured in this Marking item.
+                    // MesDataInfomation.Code is a separate MES field and is not the printed QR payload.
+                    string expectedQr = (MesDataInfomation?.YMMDDN ?? "") + (marking.Content ?? "");
                     expected += expectedQr;
                     actual += qr ?? "";
                     ok &= AutoCompareScanText(expectedQr, qr);

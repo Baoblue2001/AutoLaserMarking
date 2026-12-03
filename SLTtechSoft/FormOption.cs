@@ -16,8 +16,6 @@ namespace SLTtechSoft
         public Parameter Parameters { get; set; }
         private ComboBox cbbPrinterMode;
         private Label lblPrinterMode;
-        private ComboBox cbbPrinterMode;
-        private Label lblPrinterMode;
         private CameraSetting[] cameraSettings = new CameraSetting[4];
         private PLCConfigForm[] PLCSettings = new PLCConfigForm[2];
         public string[][] FolderImageFiles = new string[4][];
@@ -48,6 +46,7 @@ namespace SLTtechSoft
             lblPrinterMode = new Label { Text = "Connection mode", AutoSize = true, Location = new Point(12, 12) };
             cbbPrinterMode = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList, Location = new Point(125, 8), Width = 150 };
             cbbPrinterMode.Items.AddRange(new object[] { "TCP/IP Server", "COM (Serial Port)" });
+            cbbPrinterMode.SelectedIndex = Parameters != null && Parameters.Printer.ConnectionMode == PrinterConnectionMode.SerialPort ? 1 : 0;
             cbbPrinterMode.SelectedIndexChanged += (sender, args) => UpdatePrinterModeControls();
             tabPage3.Controls.Add(lblPrinterMode);
             tabPage3.Controls.Add(cbbPrinterMode);
@@ -235,7 +234,9 @@ namespace SLTtechSoft
                 cbbPrinterBaudrate.Text = parameter.Printer.BaudRate.ToString();
                 cbbPrinterDataBits.Text = parameter.Printer.DataBits.ToString();
                 cbbPrinterParity.Text = parameter.Printer.Parity;
-                cbbPrinterStopbits.Text = parameter.Printer.StopBits;\n                if (cbbPrinterMode != null) cbbPrinterMode.SelectedIndex = parameter.Printer.ConnectionMode == PrinterConnectionMode.SerialPort ? 1 : 0;\n                UpdatePrinterModeControls();
+                cbbPrinterStopbits.Text = parameter.Printer.StopBits;
+                if (cbbPrinterMode != null) cbbPrinterMode.SelectedIndex = parameter.Printer.ConnectionMode == PrinterConnectionMode.SerialPort ? 1 : 0;
+                UpdatePrinterModeControls();
 
                 txbScanner_HostIP.Text = parameter.Scanner.HostIP;
                 txbScanner_Port.Text = parameter.Scanner.Port.ToString();
@@ -465,7 +466,8 @@ namespace SLTtechSoft
                 parameter.MES.CheckCount = txbMES_CheckCount.Text;
                 parameter.MES.MesEnabel = cbMesEnable.Checked;
 
-                parameter.Printer.ConnectionMode = cbbPrinterMode != null && cbbPrinterMode.SelectedIndex == 1 ? PrinterConnectionMode.SerialPort : PrinterConnectionMode.TcpServer;\n                parameter.Printer.PortName = cbbPrinterPort.Text;
+                parameter.Printer.ConnectionMode = cbbPrinterMode != null && cbbPrinterMode.SelectedIndex == 1 ? PrinterConnectionMode.SerialPort : PrinterConnectionMode.TcpServer;
+                parameter.Printer.PortName = cbbPrinterPort.Text;
                 parameter.Printer.BaudRate = Convert.ToInt32(cbbPrinterBaudrate.Text);
                 parameter.Printer.DataBits = Convert.ToInt32(cbbPrinterDataBits.Text);
                 parameter.Printer.Parity = cbbPrinterParity.Text;

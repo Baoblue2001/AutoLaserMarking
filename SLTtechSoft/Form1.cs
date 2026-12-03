@@ -2291,7 +2291,7 @@ namespace SLTtechSoft
                 if (string.IsNullOrWhiteSpace(PrinterReceived))
                     return;
 
-                string[] requests = PrinterReceived.Split(new[] { '\\r', '\\n' }, StringSplitOptions.RemoveEmptyEntries);
+                string[] requests = PrinterReceived.Split(new[] { '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries);
                 foreach (string request in requests)
                     Printer_HandleSingleRequest(request.Trim());
             }

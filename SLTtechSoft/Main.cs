@@ -22,6 +22,8 @@ namespace SLTtechSoft
             panel17.SuspendLayout();
             panel17.Controls.Clear();
             panel17.BackColor = Color.White;
+            panel17.Height = 112;
+            panel17.MinimumSize = new Size(0, 112);
             panel17.Padding = new Padding(8);
             panel17.BorderStyle = BorderStyle.FixedSingle;
 

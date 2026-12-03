@@ -2820,6 +2820,9 @@ namespace SLTtechSoft
             try
             {
                 string localProductNo = "";
+                string uiStartSerial = "";
+                string uiRank = "";
+                int uiArrayCount = 0;
                 Action read = () =>
                 {
                     formModel.laserSettingLayout.SwitchSurface(surface);
@@ -2828,16 +2831,20 @@ namespace SLTtechSoft
                         markingIndex < 0 || markingIndex >= formModel.laserSettingLayout.markings.Count)
                         throw new InvalidOperationException("Marking index is outside the active surface list.");
                     localProductNo = formModel.laserSettingLayout.markings[markingIndex].Product ?? "";
+                    if (formMain != null)
+                    {
+                        uiStartSerial = formMain.txtSerialNo.Text.Trim();
+                        uiRank = formMain.txtRank.Text ?? "";
+                        int.TryParse(formMain.txtArrayCount.Text, out uiArrayCount);
+                    }
                 };
                 if (InvokeRequired) Invoke(read); else read();
                 productNo = localProductNo;
 
                 string startSerial = MesDataInfomation != null
-                    ? MesDataInfomation.SerialNo
-                    : (formMain != null ? formMain.txtSerialNo.Text.Trim() : "");
-                int arrayCount = MesDataInfomation != null ? MesDataInfomation.Array : 0;
-                if (arrayCount <= 0 && formMain != null)
-                    int.TryParse(formMain.txtArrayCount.Text, out arrayCount);
+                    ? MesDataInfomation.SerialNo : uiStartSerial;
+                int arrayCount = MesDataInfomation != null && MesDataInfomation.Array > 0
+                    ? MesDataInfomation.Array : uiArrayCount;
 
                 if (!AutoTryGetSerialNumber(startSerial, productNo, arrayCount,
                     out serialNo, out error))
@@ -2849,8 +2856,8 @@ namespace SLTtechSoft
                     productIndex >= 0 && productIndex < MesDataInfomation.Rank.Length)
                     rank = MesDataInfomation.Rank[productIndex] ?? "";
 
-                if (string.IsNullOrWhiteSpace(rank) && formMain != null)
-                    rank = formMain.txtRank.Text ?? "";
+                if (string.IsNullOrWhiteSpace(rank))
+                    rank = uiRank;
                 return true;
             }
             catch (Exception ex)

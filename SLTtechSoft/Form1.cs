@@ -2256,6 +2256,17 @@ namespace SLTtechSoft
             catch (Exception ex) { WriteLogPC(LogType.Main, "Printer", "COM receive error: " + ex.Message); }
         }
 
+        private bool IsPrinterConnected
+        {
+            get
+            {
+                if (formOption != null && formOption.Parameters != null &&
+                    formOption.Parameters.Printer.ConnectionMode == PrinterConnectionMode.SerialPort)
+                    return PrinterSerialPort != null && PrinterSerialPort.IsOpen;
+                return Printerclient != null && Printerclient.Connected;
+            }
+        }
+
         public bool PrinterSendData(string message)
         {
             if (message == null) message = string.Empty;
@@ -2808,6 +2819,7 @@ namespace SLTtechSoft
 
             try
             {
+                string localProductNo = "";
                 Action read = () =>
                 {
                     formModel.laserSettingLayout.SwitchSurface(surface);
@@ -2815,9 +2827,10 @@ namespace SLTtechSoft
                     if (formModel.laserSettingLayout.markings == null ||
                         markingIndex < 0 || markingIndex >= formModel.laserSettingLayout.markings.Count)
                         throw new InvalidOperationException("Marking index is outside the active surface list.");
-                    productNo = formModel.laserSettingLayout.markings[markingIndex].Product ?? "";
+                    localProductNo = formModel.laserSettingLayout.markings[markingIndex].Product ?? "";
                 };
                 if (InvokeRequired) Invoke(read); else read();
+                productNo = localProductNo;
 
                 string startSerial = MesDataInfomation != null
                     ? MesDataInfomation.SerialNo
@@ -3760,11 +3773,11 @@ namespace SLTtechSoft
                     // The EzCard/Printer TCP service remains responsible for responding to
                     // CODE/TEXT requests using IndexPatternAuto. Wait for its connection
                     // before allowing the PLC to start the current marking item.
-                    if (!IsTestNoPrint && (Printerclient == null || !Printerclient.Connected))
+                    if (!IsTestNoPrint && !IsPrinterConnected)
                     {
                         if ((DateTime.Now - _autoPrinterWaitStarted).TotalSeconds >=
                             Math.Max(1.0, AutoPrinterWaitTimeoutSeconds))
-                            AutoFailMarkingProcess("Timed out waiting for EzCard/Printer TCP connection.");
+                            AutoFailMarkingProcess("Timed out waiting for the selected EzCard/Printer connection mode.");
                         return;
                     }
                     AutoMarkingProcessIndex = 16;

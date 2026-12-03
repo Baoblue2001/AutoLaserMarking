@@ -3034,6 +3034,10 @@ namespace SLTtechSoft
                 _autoFiducialCount = fiducialCount;
                 _autoFiducialResults.Clear();
                 AutoFiducialOffset = PointF.Empty;
+                if (_autoFiducialSurface == LaserSettingLayout.LaserSurface.Top)
+                    _autoFiducialOffsetTop = PointF.Empty;
+                else
+                    _autoFiducialOffsetBottom = PointF.Empty;
                 PLC.Write.AutoBits[PlcDic.CheckFiducialALLDone] = false;
                 PLC.Write.AutoBits[PlcDic.ResultFace_Corrrect] = false;
             }

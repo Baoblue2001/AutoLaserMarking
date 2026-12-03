@@ -247,6 +247,39 @@ namespace SLTtechSoft
             Add("Kiểm tra cửa mở", "Kiểm tra cửa mở", "도어 열림 검사");
             Add("Sử dụng chế độ In thủ công", "Sử dụng chế độ In thủ công", "수동 인쇄 모드 사용");
             Add("Lưu Thông số Cài đặt", "Lưu Thông số Cài đặt", "설정 매개변수 저장");
+            Add("PROCESS AUTO", "PROCESS AUTO", "자동 공정");
+            Add("AUTO FIDUCIAL", "AUTO FIDUCIAL", "자동 기준점 검사");
+            Add("AUTO MARKING", "AUTO MARKING", "자동 레이저 마킹");
+            Add("AUTO CHECK CODE", "AUTO CHECK CODE", "자동 코드 검사");
+            Add("AUTO SCAN IMAGE", "AUTO SCAN IMAGE", "자동 이미지 스캔");
+            Add("Idle", "Không hoạt động", "대기 중");
+            Add("Waiting for VisionMaster / camera", "Đang chờ VisionMaster / camera", "VisionMaster / 카메라 대기 중");
+            Add("Waiting for PLC to release Start", "Chờ PLC nhả Start", "PLC Start 해제 대기");
+            Add("Completed - waiting for PLC request release", "Hoàn tất - chờ PLC nhả yêu cầu", "완료 - PLC 요청 해제 대기");
+            Add("Preparing Marking data", "Đang chuẩn bị dữ liệu Marking", "마킹 데이터 준비 중");
+            Add("Preparing coordinates", "Đang chuẩn bị tọa độ", "좌표 준비 중");
+            Add("Waiting for printer connection", "Chờ kết nối máy in", "프린터 연결 대기");
+            Add("Waiting for PLC data confirmation", "Chờ PLC xác nhận dữ liệu", "PLC 데이터 확인 대기");
+            Add("Sending Start Marking command", "Gửi lệnh Start Marking", "마킹 시작 명령 전송 중");
+            Add("Waiting for PLC Marking completion", "Chờ PLC Marking xong", "PLC 마킹 완료 대기");
+            Add("Waiting for PLC to release MarkingOneDone", "Chờ PLC nhả MarkingOneDone", "PLC MarkingOneDone 해제 대기");
+            Add("Moving to next position", "Chuyển sang vị trí tiếp theo", "다음 위치로 이동 중");
+            Add("All positions completed", "Hoàn tất các vị trí", "모든 위치 완료");
+            Add("Waiting for PLC completion confirmation", "Chờ PLC xác nhận hoàn tất", "PLC 완료 확인 대기");
+            Add("Preparing inspection coordinates", "Chuẩn bị tọa độ kiểm tra", "검사 좌표 준비 중");
+            Add("Waiting for PLC capture / scan request", "Chờ PLC yêu cầu chụp / quét", "PLC 촬영 / 스캔 요청 대기");
+            Add("Waiting for VisionMaster result", "Chờ kết quả VisionMaster", "VisionMaster 결과 대기");
+            Add("Waiting for PLC to release StartCheckCode", "Chờ PLC nhả StartCheckCode", "PLC StartCheckCode 해제 대기");
+            Add("Preparing to send data to MES", "Chuẩn bị gửi dữ liệu MES", "MES 데이터 전송 준비");
+            Add("Waiting for MES acknowledgement", "Đang chờ MES ACK", "MES 승인 응답 대기");
+            Add("Error", "Lỗi", "오류");
+            Add("No Auto process is active", "Không có Process Auto hoạt động", "실행 중인 자동 공정 없음");
+            Add("Waiting for PLC request", "Đang chờ PLC yêu cầu", "PLC 요청 대기 중");
+            Add("PLC selected surface:", "PLC chọn mặt:", "PLC 선택 면:");
+            Add("Point:", "Điểm:", "포인트:");
+            Add("Position:", "Vị trí:", "위치:");
+            Add("Processing Scan Image step:", "Đang xử lý bước Scan Image:", "이미지 스캔 단계 처리 중:");
+            Add("Initializing...", "Đang khởi tạo...", "초기화 중...");
         }
 
         private static void Add(string english, string vietnamese, string korean)
@@ -376,6 +409,11 @@ namespace SLTtechSoft
         private static bool IsEditableInput(Control control)
         {
             return control is TextBoxBase || control is ComboBox || control is NumericUpDown;
+        }
+
+        public static string TranslateText(string text)
+        {
+            return Translate(text, _language) ?? text;
         }
 
         private static string Translate(string text, AppLanguage language)

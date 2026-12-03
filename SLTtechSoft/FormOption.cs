@@ -16,6 +16,8 @@ namespace SLTtechSoft
         public Parameter Parameters { get; set; }
         private ComboBox cbbPrinterMode;
         private Label lblPrinterMode;
+        private ComboBox cbbPrinterMode;
+        private Label lblPrinterMode;
         private CameraSetting[] cameraSettings = new CameraSetting[4];
         private PLCConfigForm[] PLCSettings = new PLCConfigForm[2];
         public string[][] FolderImageFiles = new string[4][];
@@ -41,6 +43,29 @@ namespace SLTtechSoft
             InitializePrinterModeControl();
 
         }
+        private void InitializePrinterModeControl()
+        {
+            lblPrinterMode = new Label { Text = "Connection mode", AutoSize = true, Location = new Point(12, 12) };
+            cbbPrinterMode = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList, Location = new Point(125, 8), Width = 150 };
+            cbbPrinterMode.Items.AddRange(new object[] { "TCP/IP Server", "COM (Serial Port)" });
+            cbbPrinterMode.SelectedIndexChanged += (sender, args) => UpdatePrinterModeControls();
+            tabPage3.Controls.Add(lblPrinterMode);
+            tabPage3.Controls.Add(cbbPrinterMode);
+            lblPrinterMode.BringToFront();
+            cbbPrinterMode.BringToFront();
+        }
+
+        private void UpdatePrinterModeControls()
+        {
+            bool serialMode = cbbPrinterMode != null && cbbPrinterMode.SelectedIndex == 1;
+            cbbPrinterPort.Enabled = serialMode;
+            cbbPrinterBaudrate.Enabled = serialMode;
+            cbbPrinterDataBits.Enabled = serialMode;
+            cbbPrinterParity.Enabled = serialMode;
+            cbbPrinterStopbits.Enabled = serialMode;
+            btnRefreshPortPrinter.Enabled = serialMode;
+        }
+
         private void InitialListControl()
         {
             cameraSettings = new CameraSetting[4];

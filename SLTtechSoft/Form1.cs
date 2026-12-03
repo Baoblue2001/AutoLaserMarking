@@ -2327,21 +2327,26 @@ namespace SLTtechSoft
                     out productNo, out serialNo, out rank, out error))
                     throw new InvalidOperationException(error);
 
-                LaserSettingLayout.MarkingItem marking = null;
+                string printType = "";
+                string markingRotate = "";
+                string markingPosition = "";
+                string uiDate = "";
                 Action readMarking = () =>
                 {
                     formModel.laserSettingLayout.SwitchSurface(_autoMarkingSurface);
                     formModel.laserSettingLayout.SaveCurrentSurfaceToMemory();
-                    if (IndexPatternAuto >= 0 && IndexPatternAuto < formModel.laserSettingLayout.markings.Count)
-                        marking = formModel.laserSettingLayout.markings[IndexPatternAuto];
+                    if (formModel.laserSettingLayout.markings == null ||
+                        IndexPatternAuto < 0 || IndexPatternAuto >= formModel.laserSettingLayout.markings.Count)
+                        throw new InvalidOperationException("Current Marking item was not found.");
+                    var currentMarking = formModel.laserSettingLayout.markings[IndexPatternAuto];
+                    printType = currentMarking.PrintType ?? "";
+                    markingRotate = currentMarking.Rotate ?? "";
+                    markingPosition = currentMarking.Type ?? "";
+                    if (formMain != null) uiDate = formMain.txtYMMDDN.Text ?? "";
                 };
                 if (InvokeRequired) Invoke(readMarking); else readMarking();
-                if (marking == null) throw new InvalidOperationException("Current Marking item was not found.");
-
-                string printType = marking.PrintType ?? "";
                 string ymmddn = MesDataInfomation != null
-                    ? (MesDataInfomation.YMMDDN ?? "")
-                    : (formMain != null ? formMain.txtYMMDDN.Text : "");
+                    ? (MesDataInfomation.YMMDDN ?? "") : uiDate;
                 if (string.IsNullOrWhiteSpace(serialNo) || string.IsNullOrWhiteSpace(ymmddn))
                     throw new InvalidOperationException("Product Serial No or YMMDDN is empty.");
 
@@ -2352,8 +2357,8 @@ namespace SLTtechSoft
                         payload = ymmddn + serialNo;
                 }
                 else if (requestType == printType && parts.Length >= 3 &&
-                    direction == marking.Rotate &&
-                    position.Equals(marking.Type, StringComparison.OrdinalIgnoreCase))
+                    direction == markingRotate &&
+                    position.Equals(markingPosition, StringComparison.OrdinalIgnoreCase))
                 {
                     if (printType.IndexOf("Text1", StringComparison.OrdinalIgnoreCase) >= 0)
                         payload = serialNo;

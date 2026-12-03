@@ -3708,6 +3708,8 @@ namespace SLTtechSoft
                 case 30:
                     PLC.Write.AutoBits[PlcDic.MarkingStart] = false;
                     PLC.Write.AutoBits[PlcDic.WriteDataToPlcDone] = false;
+                    // One serial number belongs to one completed product/cycle, not each text request.
+                    IncreaseOneSerialNo();
                     PLC.Write.AutoBits[PlcDic.MarkingComplete] = true;
                     AutoMarkingProcessIndex = 35;
                     WriteLogPC(LogType.Main, "Auto Marking", "All Marking items completed.");

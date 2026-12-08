@@ -42,8 +42,8 @@ namespace SLTtechSoft
             this.codeTitle = new System.Windows.Forms.Label();
             this.positionXLabel = new System.Windows.Forms.Label();
             this.positionYLabel = new System.Windows.Forms.Label();
-            this.positionX = new System.Windows.Forms.NumericUpDown();
-            this.positionY = new System.Windows.Forms.NumericUpDown();
+            this.positionX = new SLTtechSoft.DotDecimalNumericUpDown();
+            this.positionY = new SLTtechSoft.DotDecimalNumericUpDown();
             this.markingContent = new System.Windows.Forms.TextBox();
             this.printTypeLabel = new System.Windows.Forms.Label();
             this.markingContentLabel = new System.Windows.Forms.Label();
@@ -1084,8 +1084,8 @@ namespace SLTtechSoft
         private System.Windows.Forms.Label codeTitle;
         private System.Windows.Forms.Label positionXLabel;
         private System.Windows.Forms.Label positionYLabel;
-        private System.Windows.Forms.NumericUpDown positionX;
-        private System.Windows.Forms.NumericUpDown positionY;
+        private SLTtechSoft.DotDecimalNumericUpDown positionX;
+        private SLTtechSoft.DotDecimalNumericUpDown positionY;
         private System.Windows.Forms.Label codeUnitX;
         private System.Windows.Forms.Label codeUnitY;
         private System.Windows.Forms.Button detailsButton;

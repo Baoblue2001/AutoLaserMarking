@@ -2487,12 +2487,7 @@ namespace SLTtechSoft
                     direction == markingRotate &&
                     position.Equals(markingPosition, StringComparison.OrdinalIgnoreCase))
                 {
-                    if (printType.IndexOf("Text1", StringComparison.OrdinalIgnoreCase) >= 0)
-                        payload = serialNo;
-                    else if (printType.IndexOf("Text2", StringComparison.OrdinalIgnoreCase) >= 0)
-                        payload = ymmddn + Environment.NewLine + rank;
-                    else if (printType.IndexOf("Text3", StringComparison.OrdinalIgnoreCase) >= 0)
-                        payload = serialNo + Environment.NewLine + ymmddn + Environment.NewLine + rank;
+                    payload = serialNo + Environment.NewLine + ymmddn + Environment.NewLine + rank;
                 }
 
                 WriteLogPC(LogType.Main, "Printer",

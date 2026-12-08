@@ -261,6 +261,11 @@ namespace SLTtechSoft
             ConfigurePanMenu();
             positionX.Maximum = 1000000;
             positionY.Maximum = 1000000;
+            // Display machine coordinates consistently with three decimal places.
+            positionX.DecimalPlaces = 3;
+            positionY.DecimalPlaces = 3;
+            positionX.Increment = 0.001m;
+            positionY.Increment = 0.001m;
             //resolutionValue.TextChanged += ResolutionValueTextChanged;
         }
 
@@ -890,8 +895,8 @@ namespace SLTtechSoft
                     string fullPath = ResolvePicturePath(picture);
                     int rowIndex = dgvListPictureSub.Rows.Add(
                         fullPath,
-                        picture.ServoX.HasValue ? picture.ServoX.Value.ToString("0.###", CultureInfo.CurrentCulture) : "",
-                        picture.ServoY.HasValue ? picture.ServoY.Value.ToString("0.###", CultureInfo.CurrentCulture) : "");
+                        picture.ServoX.HasValue ? picture.ServoX.Value.ToString("0.000", CultureInfo.GetCultureInfo("vi-VN")) : "",
+                        picture.ServoY.HasValue ? picture.ServoY.Value.ToString("0.000", CultureInfo.GetCultureInfo("vi-VN")) : "");
                     dgvListPictureSub.Rows[rowIndex].Tag = picture;
                     dgvListPictureSub.Rows[rowIndex].Cells["colPicturePath"].ToolTipText = fullPath;
                     if (!File.Exists(fullPath))
@@ -1077,7 +1082,11 @@ namespace SLTtechSoft
             if (string.IsNullOrWhiteSpace(raw)) return true;
 
             double parsed;
+            // Coordinates are displayed with the Vietnamese decimal comma.
+            // Also accept values pasted with an invariant decimal point.
             bool valid = double.TryParse(raw.Trim(), NumberStyles.Float,
+                CultureInfo.GetCultureInfo("vi-VN"), out parsed) ||
+                double.TryParse(raw.Trim(), NumberStyles.Float,
                 CultureInfo.CurrentCulture, out parsed) ||
                 double.TryParse(raw.Trim(), NumberStyles.Float,
                 CultureInfo.InvariantCulture, out parsed);
@@ -2465,7 +2474,9 @@ namespace SLTtechSoft
 
         private static string FormatCoordinate(float value)
         {
-            return float.IsNaN(value) || float.IsInfinity(value) ? "" : value.ToString("0.00");
+            return float.IsNaN(value) || float.IsInfinity(value)
+                ? ""
+                : value.ToString("0.000", CultureInfo.GetCultureInfo("vi-VN"));
         }
 
         // Image-local source pixels are the persistent coordinates for each image.

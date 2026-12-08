@@ -266,6 +266,8 @@ namespace SLTtechSoft
             positionY.DecimalPlaces = 3;
             positionX.Increment = 0.001m;
             positionY.Increment = 0.001m;
+            positionX.ThousandsSeparator = false;
+            positionY.ThousandsSeparator = false;
             //resolutionValue.TextChanged += ResolutionValueTextChanged;
         }
 

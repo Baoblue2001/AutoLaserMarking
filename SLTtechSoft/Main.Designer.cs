@@ -48,9 +48,15 @@
             this.txtTotalALL = new System.Windows.Forms.TextBox();
             this.label10 = new System.Windows.Forms.Label();
             this.txtNGALl = new System.Windows.Forms.TextBox();
+            this.rjButton5 = new SLTSoft.RJControl.RJButton();
+            this.rjButton4 = new SLTSoft.RJControl.RJButton();
+            this.rjButton9 = new SLTSoft.RJControl.RJButton();
             this.lblResultAll = new System.Windows.Forms.Label();
             this.btnResetCounter = new System.Windows.Forms.Button();
             this.panelOperation = new System.Windows.Forms.Panel();
+            this.btnTeaching = new SLTSoft.RJControl.RJButton();
+            this.btnStopAuto = new SLTSoft.RJControl.RJButton();
+            this.btnAutoMode = new SLTSoft.RJControl.RJButton();
             this.panel13 = new System.Windows.Forms.Panel();
             this.label5 = new System.Windows.Forms.Label();
             this.panel14 = new System.Windows.Forms.Panel();
@@ -137,12 +143,6 @@
             this.panel40 = new System.Windows.Forms.Panel();
             this.label15 = new System.Windows.Forms.Label();
             this.panel41 = new System.Windows.Forms.Panel();
-            this.rjButton5 = new SLTSoft.RJControl.RJButton();
-            this.rjButton4 = new SLTSoft.RJControl.RJButton();
-            this.rjButton9 = new SLTSoft.RJControl.RJButton();
-            this.btnTeaching = new SLTSoft.RJControl.RJButton();
-            this.btnStopAuto = new SLTSoft.RJControl.RJButton();
-            this.btnAutoMode = new SLTSoft.RJControl.RJButton();
             this.panel7.SuspendLayout();
             this.panel8.SuspendLayout();
             this.panel25.SuspendLayout();
@@ -327,6 +327,48 @@
             resources.ApplyResources(this.txtNGALl, "txtNGALl");
             this.txtNGALl.Name = "txtNGALl";
             // 
+            // rjButton5
+            // 
+            this.rjButton5.BackColor = System.Drawing.Color.White;
+            this.rjButton5.BackgroundColor = System.Drawing.Color.White;
+            resources.ApplyResources(this.rjButton5, "rjButton5");
+            this.rjButton5.BorderColor = System.Drawing.Color.Black;
+            this.rjButton5.BorderRadius = 10;
+            this.rjButton5.BorderSize = 1;
+            this.rjButton5.FlatAppearance.BorderSize = 0;
+            this.rjButton5.ForeColor = System.Drawing.Color.Black;
+            this.rjButton5.Name = "rjButton5";
+            this.rjButton5.TextColor = System.Drawing.Color.Black;
+            this.rjButton5.UseVisualStyleBackColor = false;
+            // 
+            // rjButton4
+            // 
+            this.rjButton4.BackColor = System.Drawing.Color.White;
+            this.rjButton4.BackgroundColor = System.Drawing.Color.White;
+            resources.ApplyResources(this.rjButton4, "rjButton4");
+            this.rjButton4.BorderColor = System.Drawing.Color.Black;
+            this.rjButton4.BorderRadius = 10;
+            this.rjButton4.BorderSize = 1;
+            this.rjButton4.FlatAppearance.BorderSize = 0;
+            this.rjButton4.ForeColor = System.Drawing.Color.Black;
+            this.rjButton4.Name = "rjButton4";
+            this.rjButton4.TextColor = System.Drawing.Color.Black;
+            this.rjButton4.UseVisualStyleBackColor = false;
+            // 
+            // rjButton9
+            // 
+            this.rjButton9.BackColor = System.Drawing.Color.White;
+            this.rjButton9.BackgroundColor = System.Drawing.Color.White;
+            resources.ApplyResources(this.rjButton9, "rjButton9");
+            this.rjButton9.BorderColor = System.Drawing.Color.Black;
+            this.rjButton9.BorderRadius = 10;
+            this.rjButton9.BorderSize = 1;
+            this.rjButton9.FlatAppearance.BorderSize = 0;
+            this.rjButton9.ForeColor = System.Drawing.Color.Black;
+            this.rjButton9.Name = "rjButton9";
+            this.rjButton9.TextColor = System.Drawing.Color.Black;
+            this.rjButton9.UseVisualStyleBackColor = false;
+            // 
             // lblResultAll
             // 
             resources.ApplyResources(this.lblResultAll, "lblResultAll");
@@ -350,6 +392,51 @@
             this.panelOperation.Controls.Add(this.panel13);
             resources.ApplyResources(this.panelOperation, "panelOperation");
             this.panelOperation.Name = "panelOperation";
+            // 
+            // btnTeaching
+            // 
+            this.btnTeaching.BackColor = System.Drawing.Color.White;
+            this.btnTeaching.BackgroundColor = System.Drawing.Color.White;
+            resources.ApplyResources(this.btnTeaching, "btnTeaching");
+            this.btnTeaching.BorderColor = System.Drawing.Color.Black;
+            this.btnTeaching.BorderRadius = 10;
+            this.btnTeaching.BorderSize = 1;
+            this.btnTeaching.FlatAppearance.BorderSize = 0;
+            this.btnTeaching.ForeColor = System.Drawing.Color.Black;
+            this.btnTeaching.Name = "btnTeaching";
+            this.btnTeaching.TextColor = System.Drawing.Color.Black;
+            this.btnTeaching.UseVisualStyleBackColor = false;
+            this.btnTeaching.Click += new System.EventHandler(this.btnTeaching_Click);
+            // 
+            // btnStopAuto
+            // 
+            this.btnStopAuto.BackColor = System.Drawing.Color.Red;
+            this.btnStopAuto.BackgroundColor = System.Drawing.Color.Red;
+            resources.ApplyResources(this.btnStopAuto, "btnStopAuto");
+            this.btnStopAuto.BorderColor = System.Drawing.Color.Black;
+            this.btnStopAuto.BorderRadius = 10;
+            this.btnStopAuto.BorderSize = 1;
+            this.btnStopAuto.FlatAppearance.BorderSize = 0;
+            this.btnStopAuto.ForeColor = System.Drawing.Color.Black;
+            this.btnStopAuto.Name = "btnStopAuto";
+            this.btnStopAuto.TextColor = System.Drawing.Color.Black;
+            this.btnStopAuto.UseVisualStyleBackColor = false;
+            this.btnStopAuto.Click += new System.EventHandler(this.btnStopAuto_Click);
+            // 
+            // btnAutoMode
+            // 
+            this.btnAutoMode.BackColor = System.Drawing.Color.White;
+            this.btnAutoMode.BackgroundColor = System.Drawing.Color.White;
+            resources.ApplyResources(this.btnAutoMode, "btnAutoMode");
+            this.btnAutoMode.BorderColor = System.Drawing.Color.Black;
+            this.btnAutoMode.BorderRadius = 10;
+            this.btnAutoMode.BorderSize = 1;
+            this.btnAutoMode.FlatAppearance.BorderSize = 0;
+            this.btnAutoMode.ForeColor = System.Drawing.Color.Black;
+            this.btnAutoMode.Name = "btnAutoMode";
+            this.btnAutoMode.TextColor = System.Drawing.Color.Black;
+            this.btnAutoMode.UseVisualStyleBackColor = false;
+            this.btnAutoMode.Click += new System.EventHandler(this.btnAutoMode_Click);
             // 
             // panel13
             // 
@@ -949,93 +1036,6 @@
             this.panel41.BackColor = System.Drawing.Color.Orange;
             resources.ApplyResources(this.panel41, "panel41");
             this.panel41.Name = "panel41";
-            // 
-            // rjButton5
-            // 
-            this.rjButton5.BackColor = System.Drawing.Color.White;
-            this.rjButton5.BackgroundColor = System.Drawing.Color.White;
-            resources.ApplyResources(this.rjButton5, "rjButton5");
-            this.rjButton5.BorderColor = System.Drawing.Color.Black;
-            this.rjButton5.BorderRadius = 10;
-            this.rjButton5.BorderSize = 1;
-            this.rjButton5.FlatAppearance.BorderSize = 0;
-            this.rjButton5.ForeColor = System.Drawing.Color.Black;
-            this.rjButton5.Name = "rjButton5";
-            this.rjButton5.TextColor = System.Drawing.Color.Black;
-            this.rjButton5.UseVisualStyleBackColor = false;
-            // 
-            // rjButton4
-            // 
-            this.rjButton4.BackColor = System.Drawing.Color.White;
-            this.rjButton4.BackgroundColor = System.Drawing.Color.White;
-            resources.ApplyResources(this.rjButton4, "rjButton4");
-            this.rjButton4.BorderColor = System.Drawing.Color.Black;
-            this.rjButton4.BorderRadius = 10;
-            this.rjButton4.BorderSize = 1;
-            this.rjButton4.FlatAppearance.BorderSize = 0;
-            this.rjButton4.ForeColor = System.Drawing.Color.Black;
-            this.rjButton4.Name = "rjButton4";
-            this.rjButton4.TextColor = System.Drawing.Color.Black;
-            this.rjButton4.UseVisualStyleBackColor = false;
-            // 
-            // rjButton9
-            // 
-            this.rjButton9.BackColor = System.Drawing.Color.White;
-            this.rjButton9.BackgroundColor = System.Drawing.Color.White;
-            resources.ApplyResources(this.rjButton9, "rjButton9");
-            this.rjButton9.BorderColor = System.Drawing.Color.Black;
-            this.rjButton9.BorderRadius = 10;
-            this.rjButton9.BorderSize = 1;
-            this.rjButton9.FlatAppearance.BorderSize = 0;
-            this.rjButton9.ForeColor = System.Drawing.Color.Black;
-            this.rjButton9.Name = "rjButton9";
-            this.rjButton9.TextColor = System.Drawing.Color.Black;
-            this.rjButton9.UseVisualStyleBackColor = false;
-            // 
-            // btnTeaching
-            // 
-            this.btnTeaching.BackColor = System.Drawing.Color.White;
-            this.btnTeaching.BackgroundColor = System.Drawing.Color.White;
-            resources.ApplyResources(this.btnTeaching, "btnTeaching");
-            this.btnTeaching.BorderColor = System.Drawing.Color.Black;
-            this.btnTeaching.BorderRadius = 10;
-            this.btnTeaching.BorderSize = 1;
-            this.btnTeaching.FlatAppearance.BorderSize = 0;
-            this.btnTeaching.ForeColor = System.Drawing.Color.Black;
-            this.btnTeaching.Name = "btnTeaching";
-            this.btnTeaching.TextColor = System.Drawing.Color.Black;
-            this.btnTeaching.UseVisualStyleBackColor = false;
-            this.btnTeaching.Click += new System.EventHandler(this.btnTeaching_Click);
-            // 
-            // btnStopAuto
-            // 
-            this.btnStopAuto.BackColor = System.Drawing.Color.Red;
-            this.btnStopAuto.BackgroundColor = System.Drawing.Color.Red;
-            resources.ApplyResources(this.btnStopAuto, "btnStopAuto");
-            this.btnStopAuto.BorderColor = System.Drawing.Color.Black;
-            this.btnStopAuto.BorderRadius = 10;
-            this.btnStopAuto.BorderSize = 1;
-            this.btnStopAuto.FlatAppearance.BorderSize = 0;
-            this.btnStopAuto.ForeColor = System.Drawing.Color.Black;
-            this.btnStopAuto.Name = "btnStopAuto";
-            this.btnStopAuto.TextColor = System.Drawing.Color.Black;
-            this.btnStopAuto.UseVisualStyleBackColor = false;
-            this.btnStopAuto.Click += new System.EventHandler(this.btnStopAuto_Click);
-            // 
-            // btnAutoMode
-            // 
-            this.btnAutoMode.BackColor = System.Drawing.Color.White;
-            this.btnAutoMode.BackgroundColor = System.Drawing.Color.White;
-            resources.ApplyResources(this.btnAutoMode, "btnAutoMode");
-            this.btnAutoMode.BorderColor = System.Drawing.Color.Black;
-            this.btnAutoMode.BorderRadius = 10;
-            this.btnAutoMode.BorderSize = 1;
-            this.btnAutoMode.FlatAppearance.BorderSize = 0;
-            this.btnAutoMode.ForeColor = System.Drawing.Color.Black;
-            this.btnAutoMode.Name = "btnAutoMode";
-            this.btnAutoMode.TextColor = System.Drawing.Color.Black;
-            this.btnAutoMode.UseVisualStyleBackColor = false;
-            this.btnAutoMode.Click += new System.EventHandler(this.btnAutoMode_Click);
             // 
             // Main
             // 

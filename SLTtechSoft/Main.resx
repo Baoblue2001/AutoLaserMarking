@@ -1911,6 +1911,9 @@
   <data name="&gt;&gt;panel22.ZOrder" xml:space="preserve">
     <value>0</value>
   </data>
+  <data name="txtModel.Font" type="System.Drawing.Font, System.Drawing">
+    <value>Calibri, 14.25pt</value>
+  </data>
   <data name="txtModel.Location" type="System.Drawing.Point, System.Drawing">
     <value>3, 10</value>
   </data>
@@ -1926,6 +1929,9 @@
   <data name="txtModel.TabIndex" type="System.Int32, mscorlib">
     <value>0</value>
   </data>
+  <data name="txtModel.Text" xml:space="preserve">
+    <value>23</value>
+  </data>
   <data name="&gt;&gt;txtModel.Name" xml:space="preserve">
     <value>txtModel</value>
   </data>
@@ -1937,6 +1943,9 @@
   </data>
   <data name="&gt;&gt;txtModel.ZOrder" xml:space="preserve">
     <value>0</value>
+  </data>
+  <data name="txtLotNo.Font" type="System.Drawing.Font, System.Drawing">
+    <value>Calibri, 14.25pt</value>
   </data>
   <data name="txtLotNo.Location" type="System.Drawing.Point, System.Drawing">
     <value>3, 76</value>
@@ -1953,6 +1962,9 @@
   <data name="txtLotNo.TabIndex" type="System.Int32, mscorlib">
     <value>1</value>
   </data>
+  <data name="txtLotNo.Text" xml:space="preserve">
+    <value>23</value>
+  </data>
   <data name="&gt;&gt;txtLotNo.Name" xml:space="preserve">
     <value>txtLotNo</value>
   </data>
@@ -1964,6 +1976,9 @@
   </data>
   <data name="&gt;&gt;txtLotNo.ZOrder" xml:space="preserve">
     <value>1</value>
+  </data>
+  <data name="txt1STbarcode.Font" type="System.Drawing.Font, System.Drawing">
+    <value>Calibri, 14.25pt</value>
   </data>
   <data name="txt1STbarcode.Location" type="System.Drawing.Point, System.Drawing">
     <value>3, 142</value>
@@ -1980,6 +1995,9 @@
   <data name="txt1STbarcode.TabIndex" type="System.Int32, mscorlib">
     <value>2</value>
   </data>
+  <data name="txt1STbarcode.Text" xml:space="preserve">
+    <value>23</value>
+  </data>
   <data name="&gt;&gt;txt1STbarcode.Name" xml:space="preserve">
     <value>txt1STbarcode</value>
   </data>
@@ -1991,6 +2009,9 @@
   </data>
   <data name="&gt;&gt;txt1STbarcode.ZOrder" xml:space="preserve">
     <value>2</value>
+  </data>
+  <data name="txtYMMDDN.Font" type="System.Drawing.Font, System.Drawing">
+    <value>Calibri, 14.25pt</value>
   </data>
   <data name="txtYMMDDN.Location" type="System.Drawing.Point, System.Drawing">
     <value>3, 208</value>
@@ -2007,6 +2028,9 @@
   <data name="txtYMMDDN.TabIndex" type="System.Int32, mscorlib">
     <value>3</value>
   </data>
+  <data name="txtYMMDDN.Text" xml:space="preserve">
+    <value>23</value>
+  </data>
   <data name="&gt;&gt;txtYMMDDN.Name" xml:space="preserve">
     <value>txtYMMDDN</value>
   </data>
@@ -2018,6 +2042,9 @@
   </data>
   <data name="&gt;&gt;txtYMMDDN.ZOrder" xml:space="preserve">
     <value>3</value>
+  </data>
+  <data name="txtSerialNo.Font" type="System.Drawing.Font, System.Drawing">
+    <value>Calibri, 14.25pt</value>
   </data>
   <data name="txtSerialNo.Location" type="System.Drawing.Point, System.Drawing">
     <value>3, 274</value>
@@ -2035,7 +2062,7 @@
     <value>4</value>
   </data>
   <data name="txtSerialNo.Text" xml:space="preserve">
-    <value> </value>
+    <value>23</value>
   </data>
   <data name="&gt;&gt;txtSerialNo.Name" xml:space="preserve">
     <value>txtSerialNo</value>
@@ -2076,6 +2103,9 @@
   <data name="&gt;&gt;label13.ZOrder" xml:space="preserve">
     <value>5</value>
   </data>
+  <data name="txtRank2.Font" type="System.Drawing.Font, System.Drawing">
+    <value>Calibri, 14.25pt</value>
+  </data>
   <data name="txtRank2.Location" type="System.Drawing.Point, System.Drawing">
     <value>376, 6</value>
   </data>
@@ -2091,6 +2121,9 @@
   <data name="txtRank2.TabIndex" type="System.Int32, mscorlib">
     <value>6</value>
   </data>
+  <data name="txtRank2.Text" xml:space="preserve">
+    <value>23</value>
+  </data>
   <data name="&gt;&gt;txtRank2.Name" xml:space="preserve">
     <value>txtRank2</value>
   </data>
@@ -2102,6 +2135,9 @@
   </data>
   <data name="&gt;&gt;txtRank2.ZOrder" xml:space="preserve">
     <value>0</value>
+  </data>
+  <data name="txtRank.Font" type="System.Drawing.Font, System.Drawing">
+    <value>Calibri, 14.25pt</value>
   </data>
   <data name="txtRank.Location" type="System.Drawing.Point, System.Drawing">
     <value>3, 6</value>
@@ -2117,6 +2153,9 @@
   </data>
   <data name="txtRank.TabIndex" type="System.Int32, mscorlib">
     <value>5</value>
+  </data>
+  <data name="txtRank.Text" xml:space="preserve">
+    <value>23</value>
   </data>
   <data name="&gt;&gt;txtRank.Name" xml:space="preserve">
     <value>txtRank</value>
@@ -2154,6 +2193,9 @@
   <data name="&gt;&gt;panel36.ZOrder" xml:space="preserve">
     <value>6</value>
   </data>
+  <data name="txtArrayCount.Font" type="System.Drawing.Font, System.Drawing">
+    <value>Calibri, 14.25pt</value>
+  </data>
   <data name="txtArrayCount.Location" type="System.Drawing.Point, System.Drawing">
     <value>3, 406</value>
   </data>
@@ -2169,6 +2211,9 @@
   <data name="txtArrayCount.TabIndex" type="System.Int32, mscorlib">
     <value>11</value>
   </data>
+  <data name="txtArrayCount.Text" xml:space="preserve">
+    <value>23</value>
+  </data>
   <data name="&gt;&gt;txtArrayCount.Name" xml:space="preserve">
     <value>txtArrayCount</value>
   </data>
@@ -2180,6 +2225,9 @@
   </data>
   <data name="&gt;&gt;txtArrayCount.ZOrder" xml:space="preserve">
     <value>7</value>
+  </data>
+  <data name="txtMesResult.Font" type="System.Drawing.Font, System.Drawing">
+    <value>Calibri, 14.25pt</value>
   </data>
   <data name="txtMesResult.Location" type="System.Drawing.Point, System.Drawing">
     <value>3, 472</value>
@@ -2196,6 +2244,9 @@
   <data name="txtMesResult.TabIndex" type="System.Int32, mscorlib">
     <value>12</value>
   </data>
+  <data name="txtMesResult.Text" xml:space="preserve">
+    <value>23</value>
+  </data>
   <data name="&gt;&gt;txtMesResult.Name" xml:space="preserve">
     <value>txtMesResult</value>
   </data>
@@ -2207,6 +2258,9 @@
   </data>
   <data name="&gt;&gt;txtMesResult.ZOrder" xml:space="preserve">
     <value>8</value>
+  </data>
+  <data name="txt1StScan.Font" type="System.Drawing.Font, System.Drawing">
+    <value>Calibri, 14.25pt</value>
   </data>
   <data name="txt1StScan.Location" type="System.Drawing.Point, System.Drawing">
     <value>3, 538</value>
@@ -2222,6 +2276,9 @@
   </data>
   <data name="txt1StScan.TabIndex" type="System.Int32, mscorlib">
     <value>13</value>
+  </data>
+  <data name="txt1StScan.Text" xml:space="preserve">
+    <value>23</value>
   </data>
   <data name="&gt;&gt;txt1StScan.Name" xml:space="preserve">
     <value>txt1StScan</value>
@@ -3359,9 +3416,6 @@
   </data>
   <data name="$this.ClientSize" type="System.Drawing.Size, System.Drawing">
     <value>1920, 1080</value>
-  </data>
-  <data name="$this.ImeMode" type="System.Windows.Forms.ImeMode, System.Windows.Forms">
-    <value>NoControl</value>
   </data>
   <data name="$this.Text" xml:space="preserve">
     <value>Main</value>

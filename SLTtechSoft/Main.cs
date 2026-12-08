@@ -681,67 +681,65 @@ namespace SLTtechSoft
         }
         public bool GetDataInfomationSerialno()
         {
+            bool mesEnabled = _form1 != null && _form1.formOption != null &&
+                              _form1.formOption.Parameters != null &&
+                              _form1.formOption.Parameters.MES.MesEnabel;
 
-            if (_form1.formOption.Parameters.MES.MesEnabel)
+            if (mesEnabled)
             {
-                _form1.MesDataInfomation = _form1.MES.DataInformationRequest(txtLotNo.Text);
-
-                if (_form1.MES.ExceptionCode != "")
+                if (string.IsNullOrWhiteSpace(txtLotNo.Text))
                 {
-                    //LOG
-                    this.Invoke(new Action(() => {
-                        _form1.WriteLogPC(LogType.Mes, "MES", _form1.MES.ExceptionCode);
-                    }));
+                    txtMesResult.Text = "MES online. Please scan Lot No.";
+                    txtMesResult.BackColor = Color.OrangeRed;
+                    return false;
+                }
+
+                _form1.MesDataInfomation = _form1.MES.DataInformationRequest(txtLotNo.Text.Trim());
+                if (_form1.MesDataInfomation == null || !string.IsNullOrEmpty(_form1.MES.ExceptionCode))
+                {
+                    string mesError = string.IsNullOrEmpty(_form1.MES.ExceptionCode)
+                        ? "Empty MES response." : _form1.MES.ExceptionCode;
+                    _form1.WriteLogPC(LogType.Mes, "MES", mesError);
                     txtMesResult.Text = "MES online. Get data infomation Error.";
                     txtMesResult.BackColor = Color.OrangeRed;
                     return false;
                 }
 
-                txtYMMDDN.Text = _form1.MesDataInfomation.YMMDDN;
-                txtSerialNo.Text = _form1.MesDataInfomation.SerialNo;
-                txt1STbarcode.Text = _form1.MesDataInfomation.Code;
-                dgvRank.Rows.Clear();
-                if (_form1.MesDataInfomation.Rank.Length != 0)
-                {
-                    for (int i = 0; i < _form1.MesDataInfomation.Rank.Length; i++)
-                    {
-                        dgvRank.Rows.Add(_form1.MesDataInfomation.Rank[i]);
-                    }
+                txtYMMDDN.Text = _form1.MesDataInfomation.YMMDDN ?? "";
+                txtSerialNo.Text = _form1.MesDataInfomation.SerialNo ?? "";
+                txt1STbarcode.Text = !string.IsNullOrWhiteSpace(_form1.MesDataInfomation.Code)
+                    ? _form1.MesDataInfomation.Code
+                    : txtYMMDDN.Text + txtSerialNo.Text;
 
-                    txtRank.Text = _form1.MesDataInfomation.Rank[0];
-                    if (_form1.MesDataInfomation.Rank.Length > 1)
-                    {
-                        txtRank2.Text = _form1.MesDataInfomation.Rank[1];
-                    }
-                }
+                txtRank.Text = "";
+                txtRank2.Text = "";
+                dgvRank.Rows.Clear();
+                string[] ranks = _form1.MesDataInfomation.Rank ?? new string[0];
+                for (int i = 0; i < ranks.Length; i++)
+                    dgvRank.Rows.Add(ranks[i]);
+                if (ranks.Length > 0) txtRank.Text = ranks[0] ?? "";
+                if (ranks.Length > 1) txtRank2.Text = ranks[1] ?? "";
 
                 txtArrayCount.Text = _form1.MesDataInfomation.Array.ToString();
                 txtMesResult.Text = "MES Online. Get data infomation OK.";
                 txtMesResult.BackColor = Color.LawnGreen;
                 return true;
             }
-            else
-            {
-                if (string.IsNullOrWhiteSpace(txtSerialNo.Text))
-                {
-                    txtSerialNo.Text = "000001";
-                }
-                string thisyear = DateTime.Now.ToString("yyyy").Substring(3, 1);
-                string thisMonth = DateTime.Now.ToString("MM");
-                string thisDay = DateTime.Now.ToString("dd");
-                txtYMMDDN.Text = thisyear + thisMonth + thisDay;
-                txt1STbarcode.Text = txtYMMDDN.Text + txtSerialNo.Text;
 
-                dgvRank.Rows.Clear();
-                //txbRank1.Text = "S2R2D2";
-                //txbRank2.Text = "S2R2D3";
-                dgvRank.Rows.Add(txtRank.Text);
-                dgvRank.Rows.Add(txtRank2.Text);
-                txtMesResult.Text = "MES offline. Get data infomation OK.";
-                txtMesResult.BackColor = Color.LawnGreen;
-                return true;
-            }
+            // Offline data is owned by FormMain. Do not reuse values from a previous MES response.
+            txtLotNo.Text = "";
+            txtSerialNo.Text = "000001";
+            string thisyear = DateTime.Now.ToString("yyyy").Substring(3, 1);
+            txtYMMDDN.Text = thisyear + DateTime.Now.ToString("MMdd");
+            txt1STbarcode.Text = txtYMMDDN.Text + txtSerialNo.Text;
+            txtRank.Text = "";
+            txtRank2.Text = "";
+            txtArrayCount.Text = "0";
 
+            dgvRank.Rows.Clear();
+            txtMesResult.Text = "MES offline. Get data infomation OK.";
+            txtMesResult.BackColor = Color.LawnGreen;
+            return true;
         }
 
     }

@@ -2469,8 +2469,11 @@ namespace SLTtechSoft
                     if (formMain != null) uiDate = formMain.txtYMMDDN.Text ?? "";
                 };
                 if (InvokeRequired) Invoke(readMarking); else readMarking();
-                string ymmddn = MesDataInfomation != null
-                    ? (MesDataInfomation.YMMDDN ?? "") : uiDate;
+                bool mesEnabled = formOption != null && formOption.Parameters != null &&
+                                  formOption.Parameters.MES.MesEnabel;
+                string ymmddn = mesEnabled
+                    ? (MesDataInfomation?.YMMDDN ?? "")
+                    : uiDate;
                 if (string.IsNullOrWhiteSpace(serialNo) || string.IsNullOrWhiteSpace(ymmddn))
                     throw new InvalidOperationException("Product Serial No or YMMDDN is empty.");
 
@@ -2896,7 +2899,7 @@ namespace SLTtechSoft
                 !long.TryParse(mesStartSerial.Trim(), System.Globalization.NumberStyles.None,
                     System.Globalization.CultureInfo.InvariantCulture, out startSerial))
             {
-                error = "MES start Serial Number is empty or invalid.";
+                error = "Start Serial Number is empty or invalid.";
                 return false;
             }
             if (string.IsNullOrWhiteSpace(productNo) ||
@@ -2906,9 +2909,11 @@ namespace SLTtechSoft
                 error = "Marking List Product No is invalid: " + (productNo ?? "");
                 return false;
             }
-            if (arrayCount <= 0 || productIndex < 0 || productIndex >= arrayCount)
+            // ArrayCount == 0 is the defined Offline mode: no MES array limit is available.
+            // Online mode still validates ProductNo against the MES Array Count.
+            if (productIndex < 0 || arrayCount < 0 || (arrayCount > 0 && productIndex >= arrayCount))
             {
-                error = "Product No is outside the MES Array Count range.";
+                error = "Product No is outside the configured Array Count range.";
                 return false;
             }
 
@@ -2970,22 +2975,27 @@ namespace SLTtechSoft
                 if (InvokeRequired) Invoke(read); else read();
                 productNo = localProductNo;
 
-                string startSerial = MesDataInfomation != null
-                    ? MesDataInfomation.SerialNo : uiStartSerial;
-                int arrayCount = MesDataInfomation != null && MesDataInfomation.Array > 0
-                    ? MesDataInfomation.Array : uiArrayCount;
+                bool mesEnabled = formOption != null && formOption.Parameters != null &&
+                                  formOption.Parameters.MES.MesEnabel;
+                string startSerial = mesEnabled && MesDataInfomation != null
+                    ? (MesDataInfomation.SerialNo ?? "") : uiStartSerial;
+                int arrayCount = mesEnabled && MesDataInfomation != null
+                    ? MesDataInfomation.Array : 0;
+                if (!mesEnabled)
+                    arrayCount = 0; // Offline: ArrayCount is intentionally zero.
 
                 if (!AutoTryGetSerialNumber(startSerial, productNo, arrayCount,
                     out serialNo, out error))
                     return false;
 
                 int productIndex;
-                if (int.TryParse(productNo, out productIndex) &&
+                if (mesEnabled && int.TryParse(productNo, out productIndex) &&
                     MesDataInfomation != null && MesDataInfomation.Rank != null &&
                     productIndex >= 0 && productIndex < MesDataInfomation.Rank.Length)
                     rank = MesDataInfomation.Rank[productIndex] ?? "";
 
-                if (string.IsNullOrWhiteSpace(rank))
+                // Offline rank fields are intentionally blank and are read from FormMain.
+                if (!mesEnabled || string.IsNullOrWhiteSpace(rank))
                     rank = uiRank;
                 return true;
             }
@@ -3671,7 +3681,11 @@ namespace SLTtechSoft
                     if (!AutoTryGetProductPrintData(markingIndex, _autoCodeSurface,
                         out productNo, out productSerial, out productRank, out serialError))
                         throw new InvalidOperationException(serialError);
-                    string expectedQr = (MesDataInfomation?.YMMDDN ?? "") + productSerial;
+                    string expectedDate = formOption != null && formOption.Parameters != null &&
+                                          formOption.Parameters.MES.MesEnabel
+                        ? (MesDataInfomation?.YMMDDN ?? "")
+                        : (formMain?.txtYMMDDN.Text ?? "");
+                    string expectedQr = expectedDate + productSerial;
                     expected += expectedQr;
                     actual += qr ?? "";
                     ok &= AutoCompareScanText(expectedQr, qr);
@@ -3719,7 +3733,11 @@ namespace SLTtechSoft
                 return "";
             }
 
-            string date = MesDataInfomation?.YMMDDN ?? "";
+            bool mesEnabled = formOption != null && formOption.Parameters != null &&
+                              formOption.Parameters.MES.MesEnabel;
+            string date = mesEnabled
+                ? (MesDataInfomation?.YMMDDN ?? "")
+                : (formMain?.txtYMMDDN.Text ?? "");
             if (printType.Contains("TEXT2")) return date + Environment.NewLine + rank;
             if (printType.Contains("TEXT3")) return serial + Environment.NewLine + date + Environment.NewLine + rank;
             if (printType.Contains("TEXT1")) return serial;

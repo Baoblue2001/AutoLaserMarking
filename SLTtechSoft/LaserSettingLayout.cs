@@ -897,8 +897,8 @@ namespace SLTtechSoft
                     string fullPath = ResolvePicturePath(picture);
                     int rowIndex = dgvListPictureSub.Rows.Add(
                         fullPath,
-                        picture.ServoX.HasValue ? picture.ServoX.Value.ToString("0.000", CultureInfo.GetCultureInfo("vi-VN")) : "",
-                        picture.ServoY.HasValue ? picture.ServoY.Value.ToString("0.000", CultureInfo.GetCultureInfo("vi-VN")) : "");
+                        picture.ServoX.HasValue ? picture.ServoX.Value.ToString("0.000", CultureInfo.InvariantCulture) : "",
+                        picture.ServoY.HasValue ? picture.ServoY.Value.ToString("0.000", CultureInfo.InvariantCulture) : "");
                     dgvListPictureSub.Rows[rowIndex].Tag = picture;
                     dgvListPictureSub.Rows[rowIndex].Cells["colPicturePath"].ToolTipText = fullPath;
                     if (!File.Exists(fullPath))
@@ -1087,7 +1087,7 @@ namespace SLTtechSoft
             // Coordinates are displayed with the Vietnamese decimal comma.
             // Also accept values pasted with an invariant decimal point.
             bool valid = double.TryParse(raw.Trim(), NumberStyles.Float,
-                CultureInfo.GetCultureInfo("vi-VN"), out parsed) ||
+                CultureInfo.InvariantCulture, out parsed) ||
                 double.TryParse(raw.Trim(), NumberStyles.Float,
                 CultureInfo.CurrentCulture, out parsed) ||
                 double.TryParse(raw.Trim(), NumberStyles.Float,
@@ -2478,7 +2478,7 @@ namespace SLTtechSoft
         {
             return float.IsNaN(value) || float.IsInfinity(value)
                 ? ""
-                : value.ToString("0.000", CultureInfo.GetCultureInfo("vi-VN"));
+                : value.ToString("0.000", CultureInfo.InvariantCulture);
         }
 
         // Image-local source pixels are the persistent coordinates for each image.

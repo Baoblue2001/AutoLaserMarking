@@ -676,6 +676,8 @@ namespace SLTtechSoft
             if (e.KeyCode == Keys.Enter)
             {
                 _form1.CurrentLotNo = txtLotNo.Text;
+                txtModel.Text = _form1.formModel.modelParameter.ModelName;
+                txtLotNo.Text = txtLotNo.Text.Trim();
                 GetDataInfomationSerialno();
             }
         }

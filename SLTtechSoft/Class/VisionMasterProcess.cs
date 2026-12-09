@@ -139,7 +139,7 @@ namespace SLTtechSoft.Class
         /// Reads a numeric output from the most recently executed VisionMaster procedure.
         /// The output name must match the name configured in the .prc file.
         /// </summary>
-        public bool TryGetNumericOutput(string outputName, out double value)
+        public bool TryGetNumericOutput(string outputName, out double value) 
         {
             value = 0d;
             if (_disposed || Procedure == null || string.IsNullOrWhiteSpace(outputName))
